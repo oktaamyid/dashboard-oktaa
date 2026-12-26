@@ -5,12 +5,14 @@ import Image from "next/image";
 import { Button } from "@astryxdesign/core/Button";
 
 interface ImageUploaderProps {
+     label?: string;
      previewImage: string | null;
      onFileChange: (file: File) => void;
      onRemoveImage: () => void;
 }
 
 export default function ImageUploader({
+     label = "Image",
      previewImage,
      onFileChange,
      onRemoveImage,
@@ -46,7 +48,7 @@ export default function ImageUploader({
      return (
           <div className="form-control w-full">
                <label className="label pb-1">
-                    <span className="label-text text-zinc-500 font-bold uppercase tracking-widest text-[10px]">Profile Picture</span>
+                    <span className="label-text text-zinc-500 font-bold uppercase tracking-widest text-[10px]">{label}</span>
                </label>
 
                <div
@@ -59,14 +61,14 @@ export default function ImageUploader({
                     onDrop={handleDrop}
                >
                     {/* Preview Square */}
-                    <div className="relative group shrink-0 w-24 h-24 bg-black border border-white/10 flex items-center justify-center overflow-hidden">
+                    <div className="relative group shrink-0 w-28 h-24 bg-zinc-900/60 border border-white/10 rounded-md flex items-center justify-center overflow-hidden">
                          {previewImage ? (
                               <>
                                    <Image
                                         src={previewImage}
                                         alt="Preview"
                                         fill
-                                        className="object-cover"
+                                        className="object-contain p-1"
                                    />
                                    <button
                                         type="button"

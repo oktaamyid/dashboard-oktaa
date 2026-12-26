@@ -19,6 +19,16 @@ import ImageUploader from "@/components/ui/imageUpload";
 import { useToast } from "@/components/ui/toast";
 import { uploadImage, deleteImage } from "@/lib/service";
 import { projectSchema, type ProjectFormData } from "@/lib/schemas";
+import {
+  generateMockupFile,
+  type MockupPreset,
+} from "@/lib/utils/generateMockup";
+
+function getDefaultPresetForType(type?: string): MockupPreset {
+  if (type === "Mobile") return "phone";
+  if (type === "Website") return "browser";
+  return "none";
+}
 
 interface ProjectFormProps {
   initialData?: Project;
@@ -34,6 +44,11 @@ export default function ProjectForm({
   const { showSuccess, showError } = useToast();
   const [uploadProgress, setUploadProgress] = useState(0);
   const [techInput, setTechInput] = useState("");
+  const [rawFile, setRawFile] = useState<File | null>(null);
+  const [mockupPreset, setMockupPreset] = useState<MockupPreset>(() =>
+    getDefaultPresetForType(initialData?.type || "Website")
+  );
+  const [isGeneratingMockup, setIsGeneratingMockup] = useState(false);
 
   const {
     control,
@@ -58,6 +73,42 @@ export default function ProjectForm({
   const technology = watch("technology") || [];
   const image = watch("image");
 
+  const processAndUpload = async (file: File, preset: MockupPreset) => {
+    const interval = setInterval(() => {
+      setUploadProgress((prev) => (prev >= 95 ? 95 : prev + 5));
+    }, 100);
+
+    try {
+      let fileToUpload = file;
+      if (preset !== "none") {
+        setIsGeneratingMockup(true);
+        fileToUpload = await generateMockupFile(file, preset);
+        setIsGeneratingMockup(false);
+      }
+
+      if (image && image !== initialData?.image) {
+        try {
+          await deleteImage(image);
+        } catch {
+          // Ignore cleanup failure for replaced temp image
+        }
+      }
+
+      const { url } = await uploadImage(fileToUpload);
+      setValue("image", url, { shouldDirty: true });
+      showSuccess(
+        preset === "none" ? "Image uploaded" : "Mockup generated & uploaded"
+      );
+    } catch (error) {
+      console.error(error);
+      showError("Failed to process and upload image");
+    } finally {
+      setIsGeneratingMockup(false);
+      clearInterval(interval);
+      setUploadProgress(0);
+    }
+  };
+
   const handleFileChange = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       showError("Please upload an image file");
@@ -68,20 +119,14 @@ export default function ProjectForm({
       return;
     }
 
-    const interval = setInterval(() => {
-      setUploadProgress((prev) => (prev >= 95 ? 95 : prev + 5));
-    }, 100);
+    setRawFile(file);
+    await processAndUpload(file, mockupPreset);
+  };
 
-    try {
-      const { url } = await uploadImage(file);
-      setValue("image", url, { shouldDirty: true });
-      showSuccess("Image uploaded");
-    } catch (error) {
-      console.error(error);
-      showError("Failed to upload image");
-    } finally {
-      clearInterval(interval);
-      setUploadProgress(0);
+  const handlePresetChange = async (nextPreset: MockupPreset) => {
+    setMockupPreset(nextPreset);
+    if (rawFile) {
+      await processAndUpload(rawFile, nextPreset);
     }
   };
 
@@ -93,6 +138,7 @@ export default function ProjectForm({
         console.error("Failed to delete temp image", err);
       }
     }
+    setRawFile(null);
     setValue("image", "");
   };
 
@@ -178,7 +224,12 @@ export default function ProjectForm({
                     width="100%"
                     value={field.value}
                     onChange={(val) => {
-                      if (val) field.onChange(val);
+                      if (val) {
+                        field.onChange(val);
+                        if (!rawFile) {
+                          setMockupPreset(getDefaultPresetForType(val));
+                        }
+                      }
                     }}
                     options={[
                       { value: "Website", label: "Website" },
@@ -268,15 +319,34 @@ export default function ProjectForm({
             </VStack>
           </VStack>
 
-          <VStack gap={2}>
+          <VStack gap={3}>
+            <Selector
+              label="Auto-Mockup Format"
+              width="100%"
+              value={mockupPreset}
+              onChange={(val) => {
+                if (val) {
+                  void handlePresetChange(val as MockupPreset);
+                }
+              }}
+              options={[
+                { value: "browser", label: "Browser 3D (Web)" },
+                { value: "laptop", label: "Laptop 3D (MacBook)" },
+                { value: "phone", label: "Phone 3D (Mobile)" },
+                { value: "none", label: "Original (No Mockup)" },
+              ]}
+            />
             <ImageUploader
+              label="Project Preview"
               previewImage={image || null}
               onFileChange={handleFileChange}
               onRemoveImage={handleRemoveImage}
             />
-            {uploadProgress > 0 && (
+            {(isGeneratingMockup || uploadProgress > 0) && (
               <Text size="xsm" color="secondary">
-                Uploading... {uploadProgress}%
+                {isGeneratingMockup
+                  ? "Generating 3D mockup..."
+                  : `Uploading... ${uploadProgress}%`}
               </Text>
             )}
           </VStack>
