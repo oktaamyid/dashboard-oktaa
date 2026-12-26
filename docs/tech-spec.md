@@ -10,7 +10,7 @@
 | **UI Library** | React | `19.3.1` |
 | **Language** | TypeScript (`strict: true`) | `5.9.3` |
 | **Design System** | Astryx Design (`@astryxdesign/core`, `@stylexjs/stylex`, `oktaaTheme`) | `0.7.36` |
-| **Styling** | Tailwind CSS + DaisyUI (legacy toast) | `4.3.5` + `5.8.3` |
+| **Styling** | Tailwind CSS | `4.3.5` |
 | **Package Manager** | Bun (`bun.lock`) | `1.3.14` |
 | **Database & Auth** | Firebase (Firestore, Auth, Analytics) | `12.19.0` |
 | **Object Storage** | Cloudflare R2 (`@aws-sdk/client-s3`) | `^3.1197.0` |

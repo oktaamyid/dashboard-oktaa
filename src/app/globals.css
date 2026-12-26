@@ -5,19 +5,6 @@
 @import "@astryxdesign/core/astryx.css";
 @import "../themes/oktaa.css";
 
-@plugin "daisyui" {
-  themes: black --default;
-}
-
-:root {
-  /* Sharp Editorial Aesthetic - Remove Rounded Corners for legacy DaisyUI pages */
-  --rounded-box: 0rem;
-  --rounded-btn: 0rem;
-  --rounded-badge: 0rem;
-  --animation-btn: 0s;
-  --animation-input: 0s;
-}
-
 html,
 body {
   height: 100%;
