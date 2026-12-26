@@ -39,8 +39,12 @@ export default function ShortUrlPage(props: {
 
     const fetchOriginalUrl = async () => {
       try {
+        const refParam =
+          typeof document !== "undefined" && document.referrer
+            ? `?ref=${encodeURIComponent(document.referrer)}`
+            : "";
         const res = await fetch(
-          `/api/links/${encodeURIComponent(params.shortUrl || "")}`
+          `/api/links/${encodeURIComponent(params.shortUrl || "")}${refParam}`
         );
         if (!res.ok) {
           setError(true);

@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { PencilIcon, TrashIcon, ChartBarIcon } from "@heroicons/react/24/outline";
+import {
+  PencilIcon,
+  TrashIcon,
+  ChartBarIcon,
+  ClipboardDocumentIcon,
+} from "@heroicons/react/24/outline";
 import { Table, pixel, proportional, type TableColumn } from "@astryxdesign/core/Table";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
@@ -34,7 +39,7 @@ export default function LinkTable({
   onDelete,
   isLoading = false,
 }: LinkTableProps) {
-  const { showError } = useToast();
+  const { showSuccess, showError } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [analyticsLink, setAnalyticsLink] = useState<Link | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Link | null>(null);
@@ -142,11 +147,24 @@ export default function LinkTable({
       key: "actions",
       header: "Actions",
       align: "end",
-      width: pixel(130),
+      width: pixel(165),
       renderCell: (row) => {
         const link = row as unknown as Link;
         return (
           <HStack gap={1} hAlign="end" wrap="nowrap">
+            {link.shortUrl && (
+              <IconButton
+                label="Copy short URL"
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={ClipboardDocumentIcon} size="sm" />}
+                onClick={async () => {
+                  const fullUrl = `${window.location.origin}/${link.shortUrl}`;
+                  await navigator.clipboard.writeText(fullUrl);
+                  showSuccess(`Copied /${link.shortUrl}`);
+                }}
+              />
+            )}
             <IconButton
               label="View link analytics"
               variant="ghost"

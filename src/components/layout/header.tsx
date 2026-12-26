@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteCookie } from "cookies-next";
-import { signOut } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";
 import { LayoutHeader } from "@astryxdesign/core/Layout";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
@@ -14,6 +15,16 @@ import Breadcrumbs from "@/components/ui/breadcrumbs";
 
 export default function Header() {
   const router = useRouter();
+  const [userEmail, setUserEmail] = useState<string | null>(
+    auth.currentUser?.email || null
+  );
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUserEmail(user?.email || null);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -50,7 +61,7 @@ export default function Header() {
                 Authenticated As
               </Text>
               <Text size="sm" weight="bold">
-                {auth.currentUser?.email || "Administrator"}
+                {userEmail || "Administrator"}
               </Text>
             </VStack>
           }
