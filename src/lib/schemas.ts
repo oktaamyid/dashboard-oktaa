@@ -9,6 +9,7 @@ export const projectSchema = z.object({
   description_id: z.string().optional(),
   link: z.string().url("Must be a valid URL").optional().or(z.literal('')),
   technology: z.array(z.string()).min(1, "At least one technology is required"),
+  isVisible: z.boolean().optional(),
 });
 
 export const experienceSchema = z.object({

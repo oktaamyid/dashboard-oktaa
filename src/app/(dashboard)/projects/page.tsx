@@ -77,6 +77,22 @@ export default function ProjectsPage() {
     }
   };
 
+  const handleToggleVisibility = async (project: Project) => {
+    const nextVisible = !(project.isVisible !== false);
+    try {
+      await updateProject(project.id, { isVisible: nextVisible });
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === project.id ? { ...p, isVisible: nextVisible } : p
+        )
+      );
+      showSuccess(nextVisible ? "Project is now visible" : "Project hidden");
+    } catch (err) {
+      showError("Failed to update project visibility");
+      console.error("Error updating project visibility:", err);
+    }
+  };
+
   const handleCancel = () => {
     setEditingProject(null);
     setShowForm(false);
@@ -133,6 +149,7 @@ export default function ProjectsPage() {
               projects={projects}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              onToggleVisibility={handleToggleVisibility}
               isLoading={loading}
             />
           </div>

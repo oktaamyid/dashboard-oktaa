@@ -1,10 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { useState, useMemo } from "react";
+import {
+  PencilIcon,
+  TrashIcon,
+  EyeIcon,
+  EyeSlashIcon,
+} from "@heroicons/react/24/outline";
 import { Table, pixel, proportional, type TableColumn } from "@astryxdesign/core/Table";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
 import { Link as AstryxLink } from "@astryxdesign/core/Link";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -19,6 +28,7 @@ interface ProjectTableProps {
   projects: Project[];
   onEdit: (project: Project) => void;
   onDelete: (id: string) => void;
+  onToggleVisibility: (project: Project) => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -28,11 +38,55 @@ export default function ProjectTable({
   projects,
   onEdit,
   onDelete,
+  onToggleVisibility,
   isLoading = false,
 }: ProjectTableProps) {
   const { showError } = useToast();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [visibilityFilter, setVisibilityFilter] = useState<string>("all");
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return projects.filter((project) => {
+      const isVisible = project.isVisible !== false;
+      if (typeFilter !== "all" && project.type !== typeFilter) return false;
+      if (visibilityFilter === "visible" && !isVisible) return false;
+      if (visibilityFilter === "hidden" && isVisible) return false;
+
+      if (!q) return true;
+      return [
+        project.title,
+        project.type,
+        project.year,
+        project.description,
+        project.description_id || "",
+        project.link || "",
+        ...project.technology,
+      ].some((val) => val.toLowerCase().includes(q));
+    });
+  }, [projects, searchTerm, typeFilter, visibilityFilter]);
+
+  const hasActiveFilters =
+    searchTerm.trim() !== "" || typeFilter !== "all" || visibilityFilter !== "all";
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setTypeFilter("all");
+    setVisibilityFilter("all");
+  };
+
+  const handleToggle = async (project: Project) => {
+    setTogglingId(project.id);
+    try {
+      await onToggleVisibility(project);
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -64,21 +118,44 @@ export default function ProjectTable({
   const columns: TableColumn<ProjectRow>[] = [
     {
       key: "title",
-      header: "Title",
-      width: proportional(1, { minWidth: 160 }),
+      header: "Project",
+      width: proportional(1.2, { minWidth: 160 }),
+      renderCell: (row) => {
+        const project = row as unknown as Project;
+        return (
+          <VStack gap={0.5}>
+            <Text weight="semibold">{project.title}</Text>
+            <Text size="xsm" color="secondary" maxLines={1}>
+              {project.type} · {project.year}
+            </Text>
+          </VStack>
+        );
+      },
     },
     {
       key: "description",
       header: "Description",
-      width: proportional(1.5, { minWidth: 220 }),
+      width: proportional(1.5, { minWidth: 200 }),
       renderCell: (row) => (
-        <Text maxLines={2}>{(row as unknown as Project).description}</Text>
+        <Text size="xsm" color="secondary" maxLines={2}>
+          {(row as unknown as Project).description}
+        </Text>
+      ),
+    },
+    {
+      key: "technology",
+      header: "Technologies",
+      width: proportional(1, { minWidth: 150 }),
+      renderCell: (row) => (
+        <Text size="xsm" maxLines={2}>
+          {(row as unknown as Project).technology.join(", ")}
+        </Text>
       ),
     },
     {
       key: "link",
       header: "Link",
-      width: proportional(1, { minWidth: 160 }),
+      width: proportional(0.9, { minWidth: 130 }),
       renderCell: (row) => {
         const url = (row as unknown as Project).link;
         return url ? (
@@ -93,20 +170,37 @@ export default function ProjectTable({
       },
     },
     {
-      key: "technology",
-      header: "Technologies",
-      width: proportional(1, { minWidth: 160 }),
-      renderCell: (row) => (row as unknown as Project).technology.join(", "),
+      key: "isVisible",
+      header: "Status",
+      width: pixel(96),
+      renderCell: (row) => {
+        const isVisible = (row as unknown as Project).isVisible !== false;
+        return (
+          <Badge
+            label={isVisible ? "Visible" : "Hidden"}
+            variant={isVisible ? "success" : "neutral"}
+          />
+        );
+      },
     },
     {
       key: "actions",
       header: "Actions",
       align: "end",
-      width: pixel(100),
+      width: pixel(136),
       renderCell: (row) => {
         const project = row as unknown as Project;
+        const isVisible = project.isVisible !== false;
         return (
           <HStack gap={2} hAlign="end" wrap="nowrap">
+            <IconButton
+              label={isVisible ? "Hide project" : "Show project"}
+              variant="secondary"
+              size="sm"
+              isDisabled={togglingId === project.id}
+              icon={<Icon icon={isVisible ? EyeIcon : EyeSlashIcon} size="sm" />}
+              onClick={() => void handleToggle(project)}
+            />
             <IconButton
               label="Edit project"
               variant="secondary"
@@ -128,9 +222,62 @@ export default function ProjectTable({
   ];
 
   return (
-    <>
+    <VStack gap={4}>
+      <HStack gap={3} vAlign="end" hAlign="between" wrap="wrap">
+        <HStack gap={3} vAlign="end" wrap="wrap">
+          <TextInput
+            label="Search"
+            type="search"
+            placeholder="Search title, tech, year, or URL..."
+            value={searchTerm}
+            onChange={(val) => setSearchTerm(val)}
+            hasClear
+            width={260}
+          />
+          <Selector
+            label="Type"
+            width={140}
+            value={typeFilter}
+            onChange={(val) => {
+              if (val) setTypeFilter(val);
+            }}
+            options={[
+              { value: "all", label: "All Types" },
+              { value: "Website", label: "Website" },
+              { value: "Mobile", label: "Mobile" },
+              { value: "Other", label: "Other" },
+            ]}
+          />
+          <Selector
+            label="Status"
+            width={140}
+            value={visibilityFilter}
+            onChange={(val) => {
+              if (val) setVisibilityFilter(val);
+            }}
+            options={[
+              { value: "all", label: "All Status" },
+              { value: "visible", label: "Visible" },
+              { value: "hidden", label: "Hidden" },
+            ]}
+          />
+          {hasActiveFilters && (
+            <Button
+              type="button"
+              label="Clear"
+              variant="secondary"
+              size="sm"
+              onClick={clearFilters}
+            />
+          )}
+        </HStack>
+        <Text size="xsm" color="secondary">
+          Showing {filteredProjects.length} of {projects.length} projects
+        </Text>
+      </HStack>
+
       <Table
-        data={projects as unknown as ProjectRow[]}
+        data={filteredProjects as unknown as ProjectRow[]}
         columns={columns}
         idKey="id"
         hasHover
@@ -138,8 +285,23 @@ export default function ProjectTable({
         emptyState={
           <EmptyState
             isCompact
-            title="No projects found"
-            description="Add your first project to populate your portfolio."
+            title={hasActiveFilters ? "No matching projects" : "No projects found"}
+            description={
+              hasActiveFilters
+                ? "Try adjusting your search query or filters."
+                : "Add your first project to populate your portfolio."
+            }
+            actions={
+              hasActiveFilters ? (
+                <Button
+                  type="button"
+                  label="Clear Filters"
+                  variant="secondary"
+                  size="sm"
+                  onClick={clearFilters}
+                />
+              ) : undefined
+            }
           />
         }
       />
@@ -159,6 +321,6 @@ export default function ProjectTable({
         isActionLoading={isDeleting}
         onAction={handleConfirmDelete}
       />
-    </>
+    </VStack>
   );
 }

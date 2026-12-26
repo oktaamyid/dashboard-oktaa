@@ -11,6 +11,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -67,6 +68,7 @@ export default function ProjectForm({
       description_id: initialData?.description_id || "",
       link: initialData?.link || "",
       technology: initialData?.technology || [],
+      isVisible: initialData?.isVisible ?? true,
     },
   });
 
@@ -170,6 +172,7 @@ export default function ProjectForm({
         image: data.image || "",
         link: data.link || "",
         description_id: data.description_id || "",
+        isVisible: data.isVisible ?? true,
       });
       showSuccess("Project saved");
     } catch (error) {
@@ -317,6 +320,18 @@ export default function ProjectForm({
                 </HStack>
               )}
             </VStack>
+
+            <Controller
+              control={control}
+              name="isVisible"
+              render={({ field }) => (
+                <Switch
+                  label="Visible on Portfolio"
+                  value={field.value ?? true}
+                  onChange={(checked) => field.onChange(checked)}
+                />
+              )}
+            />
           </VStack>
 
           <VStack gap={3}>

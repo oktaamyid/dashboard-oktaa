@@ -44,7 +44,7 @@ export default function DownloadPortfolioButton({
   }, [initialProjects]);
 
   const sortedProjects = useMemo(
-    () => sortProjectsByLatest(projects),
+    () => sortProjectsByLatest(projects.filter((p) => p.isVisible !== false)),
     [projects]
   );
 

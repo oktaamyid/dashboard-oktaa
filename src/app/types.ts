@@ -20,6 +20,7 @@ export interface Project {
      description_id?: string;
      link: string;
      technology: string[];
+     isVisible?: boolean;
 }
 
 export interface Link {
