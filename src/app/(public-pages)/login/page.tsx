@@ -219,10 +219,7 @@ export default function LoginPage() {
 
           <Divider />
 
-          <HStack hAlign="between" vAlign="center" width="100%">
-            <Text size="xsm" color="secondary">
-              Personal CMS & Shortener
-            </Text>
+          <HStack hAlign="end" vAlign="center" width="100%">
             <AstryxLink
               href="https://hi.oktaa.my.id"
               target="_blank"
