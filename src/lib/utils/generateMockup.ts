@@ -18,28 +18,28 @@ const TEMPLATES: Record<Exclude<MockupPreset, "none">, TemplateConfig> = {
   browser: {
     src: "/mockups/browser.png",
     quad: [
-      { x: 500, y: 230 },
-      { x: 1529, y: 130 },
-      { x: 1417, y: 976 },
-      { x: 379, y: 910 },
+      { x: 408, y: 128 },
+      { x: 1638, y: 57 },
+      { x: 1507, y: 1062 },
+      { x: 256, y: 982 },
     ],
   },
   laptop: {
     src: "/mockups/laptop.png",
     quad: [
-      { x: 422, y: 266 },
-      { x: 1104, y: -3 },
-      { x: 1081, y: 480 },
-      { x: 437, y: 771 },
+      { x: 437, y: 278 },
+      { x: 1104, y: 19 },
+      { x: 1081, y: 479 },
+      { x: 449, y: 764 },
     ],
   },
   phone: {
     src: "/mockups/phone.png",
     quad: [
-      { x: 933, y: 22 },
-      { x: 1346, y: 119 },
-      { x: 970, y: 1028 },
-      { x: 538, y: 947 },
+      { x: 932, y: 24 },
+      { x: 1360, y: 87 },
+      { x: 971, y: 1028 },
+      { x: 538, y: 946 },
     ],
   },
 };
