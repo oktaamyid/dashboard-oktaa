@@ -94,8 +94,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 };
 
 const ToastContainer: React.FC<{ toasts: Toast[]; removeToast: (id: string) => void }> = ({ toasts, removeToast }) => {
+     if (toasts.length === 0) return null;
+
      return (
-          <div className="toast toast-top toast-end z-50 p-4 gap-2">
+          <div className="toast toast-top toast-end z-50 p-4 gap-2 pointer-events-none">
                {toasts.map((toast) => (
                     <ToastItem key={toast.id} toast={toast} removeToast={removeToast} />
                ))}
@@ -135,7 +137,7 @@ const ToastItem: React.FC<{ toast: Toast; removeToast: (id: string) => void }> =
      return (
           <div
                role="alert"
-               className={`alert rounded-none shadow-lg ${variantClasses[toast.variant]} w-full max-w-xs animate-in slide-in-from-right fade-in`}
+               className={`alert pointer-events-auto rounded-none shadow-lg ${variantClasses[toast.variant]} w-full max-w-xs animate-in slide-in-from-right fade-in`}
           >
                <Icon className="h-6 w-6 stroke-current shrink-0" />
                <span className="text-xs uppercase font-bold tracking-wider">{toast.message}</span>

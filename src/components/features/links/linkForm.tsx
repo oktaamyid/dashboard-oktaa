@@ -1,323 +1,424 @@
 "use client";
 
-import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Link } from "@/app/types";
-import Input from "@/components/ui/input";
-import Button from "@/components/ui/button";
-import Toggle from "@/components/ui/toggle";
-import CategorySelect from "@/components/ui/categorySelect";
-import FormWrapper from "@/components/ui/form-wrapper";
-import { useToast } from "@/components/ui/toast";
-import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { linkSchema, LinkFormData } from "@/lib/schemas";
 import { useState } from "react";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { PlusIcon, PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Section } from "@astryxdesign/core/Section";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Divider } from "@astryxdesign/core/Divider";
+import type { Link } from "@/app/types";
+import CategorySelect from "@/components/ui/categorySelect";
+import { useToast } from "@/components/ui/toast";
+import { linkSchema, type LinkFormData } from "@/lib/schemas";
 
 interface LinkFormProps {
-     initialData?: Link;
-     onSubmit: (data: Omit<Link, "id">) => Promise<void>;
-     onCancel: () => void;
+  initialData?: Link;
+  onSubmit: (data: Omit<Link, "id">) => Promise<void>;
+  onCancel: () => void;
 }
 
-export default function LinkForm({ initialData, onSubmit, onCancel }: LinkFormProps) {
-     const { showSuccess, showError } = useToast();
-     const [newUrl, setNewUrl] = useState("");
-     const [newUrlName, setNewUrlName] = useState("");
-     const [editingUrlIndex, setEditingUrlIndex] = useState<number | null>(null);
+export default function LinkForm({
+  initialData,
+  onSubmit,
+  onCancel,
+}: LinkFormProps) {
+  const { showSuccess, showError } = useToast();
+  const [newUrl, setNewUrl] = useState("");
+  const [newUrlName, setNewUrlName] = useState("");
+  const [editingUrlIndex, setEditingUrlIndex] = useState<number | null>(null);
 
-     const {
-          register,
-          control,
-          handleSubmit,
-          watch,
-          setValue,
-          formState: { errors, isSubmitting },
-     } = useForm<LinkFormData>({
-          resolver: zodResolver(linkSchema),
-          defaultValues: {
-               originalUrl: initialData?.originalUrl || undefined,
-               shortUrl: initialData?.shortUrl || "",
-               description: initialData?.description || "",
-               isPinned: initialData?.isPinned || false,
-               showToPortal: initialData?.showToPortal || false,
-               category: initialData?.category || "",
-               price: initialData?.price || 0,
-               nameUrl: initialData?.nameUrl || "",
-               useMultipleUrls: initialData?.useMultipleUrls || false,
-               multipleUrls: initialData?.multipleUrls || [],
-               showConfirmationPage: initialData?.showConfirmationPage || false,
-               confirmationPageSettings: {
-                    customMessage: initialData?.confirmationPageSettings?.customMessage || "",
-               },
-          } as any
-     });
+  const {
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<LinkFormData>({
+    resolver: zodResolver(linkSchema),
+    defaultValues: {
+      originalUrl: initialData?.originalUrl || "",
+      shortUrl: initialData?.shortUrl || "",
+      description: initialData?.description || "",
+      isPinned: initialData?.isPinned || false,
+      showToPortal: initialData?.showToPortal || false,
+      category: initialData?.category || "",
+      price: initialData?.price || 0,
+      nameUrl: initialData?.nameUrl || "",
+      useMultipleUrls: initialData?.useMultipleUrls || false,
+      multipleUrls: initialData?.multipleUrls || [],
+      showConfirmationPage: initialData?.showConfirmationPage || false,
+      confirmationPageSettings: {
+        customMessage:
+          initialData?.confirmationPageSettings?.customMessage || "",
+      },
+    },
+  });
 
-     const { fields, append, update, remove } = useFieldArray({
-          control,
-          name: "multipleUrls",
-     });
+  const { fields, append, update, remove } = useFieldArray({
+    control,
+    name: "multipleUrls",
+  });
 
-     const useMultipleUrls = watch("useMultipleUrls");
-     const showToPortal = watch("showToPortal");
-     const showConfirmationPage = watch("showConfirmationPage");
+  const useMultipleUrls = watch("useMultipleUrls");
+  const showToPortal = watch("showToPortal");
+  const showConfirmationPage = watch("showConfirmationPage");
 
-     const onAddOrUpdateUrl = () => {
-          if (!newUrl) return;
+  const onAddOrUpdateUrl = () => {
+    if (!newUrl) return;
+    if (editingUrlIndex !== null) {
+      update(editingUrlIndex, { url: newUrl, name: newUrlName });
+      setEditingUrlIndex(null);
+    } else {
+      append({ url: newUrl, name: newUrlName });
+    }
+    setNewUrl("");
+    setNewUrlName("");
+  };
 
-          if (editingUrlIndex !== null) {
-               update(editingUrlIndex, { url: newUrl, name: newUrlName });
-               setEditingUrlIndex(null);
-          } else {
-               append({ url: newUrl, name: newUrlName });
-          }
-          setNewUrl("");
-          setNewUrlName("");
-     };
+  const onEditUrl = (index: number) => {
+    const item = fields[index];
+    setNewUrl(item.url);
+    setNewUrlName(item.name || "");
+    setEditingUrlIndex(index);
+  };
 
-     const onEditUrl = (index: number) => {
-          const item = fields[index];
-          setNewUrl(item.url);
-          setNewUrlName(item.name || "");
-          setEditingUrlIndex(index);
-     };
+  const onFormSubmit = async (data: LinkFormData) => {
+    try {
+      const finalData: Omit<Link, "id"> = {
+        ...data,
+        originalUrl:
+          data.useMultipleUrls &&
+          data.multipleUrls &&
+          data.multipleUrls.length > 0
+            ? data.multipleUrls[0].url
+            : data.originalUrl || "",
+        category: data.category || "",
+        nameUrl: data.nameUrl || "",
+        description: data.description || "",
+        price: data.price || 0,
+        confirmationPageSettings: data.confirmationPageSettings || {
+          customMessage: "",
+        },
+      };
 
-     const onRemoveUrl = (index: number) => {
-          remove(index);
-          if (editingUrlIndex === index) {
-               setNewUrl("");
-               setNewUrlName("");
-               setEditingUrlIndex(null);
-          }
-          showSuccess("URL removed");
-     };
+      await onSubmit(finalData);
+      showSuccess(initialData ? "Link updated" : "Link created");
+    } catch (error) {
+      console.error(error);
+      showError("Failed to save link");
+    }
+  };
 
-     const onFormSubmit = async (data: LinkFormData) => {
-          try {
-               // Logic for originalUrl vs multipleUrls based on toggle
-               const finalData: Omit<Link, "id"> = {
-                    ...data,
-                    originalUrl: data.useMultipleUrls && data.multipleUrls && data.multipleUrls.length > 0
-                         ? data.multipleUrls[0].url
-                         : data.originalUrl || "",
-                    // Ensure optional fields are handled correctly
-                    category: data.category || "",
-                    nameUrl: data.nameUrl || "",
-                    description: data.description || "",
-                    price: data.price || 0,
-                    confirmationPageSettings: data.confirmationPageSettings || { customMessage: "" },
-               };
+  return (
+    <form onSubmit={handleSubmit(onFormSubmit)}>
+      <VStack gap={5}>
+        <VStack gap={1}>
+          <Heading level={3}>
+            {initialData ? "Edit Link" : "New Short Link"}
+          </Heading>
+          <Text size="sm" color="secondary">
+            Manage redirection rules and portal visibility
+          </Text>
+        </VStack>
 
-               await onSubmit(finalData);
-               showSuccess(initialData ? "Link updated successfully" : "Link created successfully");
-          } catch (error) {
-               console.error(error);
-               showError("Failed to save link");
-          }
-     };
+        <Grid columns={{ minWidth: 260 }} gap={4}>
+          <Controller
+            control={control}
+            name="shortUrl"
+            render={({ field }) => (
+              <TextInput
+                label="Short Slug"
+                placeholder="e.g. my-link"
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                isRequired
+                width="100%"
+                status={
+                  errors.shortUrl
+                    ? { type: "error", message: errors.shortUrl.message }
+                    : undefined
+                }
+              />
+            )}
+          />
 
-     return (
-          <FormWrapper
-               title={initialData ? "Edit Link Sequence" : "Initialize New Link"}
-               description="Manage redirection rules and portal visibility"
-          >
-               <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                         <Input
-                              label="Short Slug"
-                              {...register("shortUrl")}
-                              error={errors.shortUrl?.message}
-                              placeholder="e.g. my-link"
-                         />
+          <Controller
+            control={control}
+            name="originalUrl"
+            render={({ field }) => (
+              <TextInput
+                label="Destination URL"
+                type="url"
+                placeholder={
+                  useMultipleUrls
+                    ? "Disabled (Using Multi-Link Rotation)"
+                    : "https://..."
+                }
+                value={field.value || ""}
+                onChange={(val) => field.onChange(val)}
+                isDisabled={useMultipleUrls}
+                width="100%"
+                status={
+                  errors.originalUrl
+                    ? { type: "error", message: errors.originalUrl.message }
+                    : undefined
+                }
+              />
+            )}
+          />
+        </Grid>
 
-                         <Input
-                              label="Destination URL"
-                              {...register("originalUrl")}
-                              error={errors.originalUrl?.message}
-                              disabled={useMultipleUrls}
-                              placeholder={useMultipleUrls ? "Disabled (Using Multiple URLs)" : "https://..."}
-                         />
-                    </div>
+        <HStack gap={5} wrap="wrap">
+          <Controller
+            control={control}
+            name="showToPortal"
+            render={({ field }) => (
+              <Switch
+                label="Display on Portal"
+                value={field.value}
+                onChange={(checked) => field.onChange(checked)}
+              />
+            )}
+          />
 
-                    {/* Toggles */}
-                    <div className="flex flex-col gap-6 pt-4">
-                         <div className="flex flex-wrap gap-4">
-                              <Toggle
-                                   checked={showToPortal}
-                                   onChange={(val) => setValue("showToPortal", val)}
-                                   label="Display on Portal"
-                                   variant="success"
-                                   size="md"
+          <Controller
+            control={control}
+            name="useMultipleUrls"
+            render={({ field }) => (
+              <Switch
+                label="Multi-Link Rotation"
+                value={field.value}
+                onChange={(checked) => {
+                  field.onChange(checked);
+                  if (checked) setValue("showToPortal", true);
+                }}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="isPinned"
+            render={({ field }) => (
+              <Switch
+                label="Pin to Top"
+                value={field.value}
+                onChange={(checked) => field.onChange(checked)}
+              />
+            )}
+          />
+        </HStack>
+
+        {showToPortal && (
+          <VStack gap={4}>
+            <Divider />
+            <Heading level={4}>Portal Details</Heading>
+
+            <Grid columns={{ minWidth: 260 }} gap={4}>
+              <Controller
+                control={control}
+                name="nameUrl"
+                render={({ field }) => (
+                  <TextInput
+                    label="Display Name"
+                    placeholder="Link Name"
+                    value={field.value || ""}
+                    onChange={(val) => field.onChange(val)}
+                    width="100%"
+                  />
+                )}
+              />
+
+              <CategorySelect
+                label="Category"
+                value={watch("category") || ""}
+                onChange={(val) => setValue("category", val)}
+              />
+            </Grid>
+
+            <Grid columns={{ minWidth: 220 }} gap={4}>
+              <Controller
+                control={control}
+                name="description"
+                render={({ field }) => (
+                  <TextInput
+                    label="Brief Description"
+                    placeholder="Optional description..."
+                    value={field.value || ""}
+                    onChange={(val) => field.onChange(val)}
+                    isOptional
+                    width="100%"
+                  />
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="price"
+                render={({ field }) => (
+                  <NumberInput
+                    label="Price Value"
+                    value={field.value ?? 0}
+                    onChange={(val) => field.onChange(val)}
+                    step={0.01}
+                    min={0}
+                    width="100%"
+                  />
+                )}
+              />
+            </Grid>
+
+            {useMultipleUrls && (
+              <Section padding={4} variant="muted">
+                <VStack gap={4}>
+                  <Text size="xsm" color="secondary" weight="semibold">
+                    Rotation URLs
+                  </Text>
+
+                  <HStack gap={3} vAlign="end" wrap="wrap">
+                    <TextInput
+                      label="Target URL"
+                      type="url"
+                      placeholder="https://..."
+                      value={newUrl}
+                      onChange={(val) => setNewUrl(val)}
+                      width={260}
+                    />
+                    <TextInput
+                      label="Label (Optional)"
+                      placeholder="Label"
+                      value={newUrlName}
+                      onChange={(val) => setNewUrlName(val)}
+                      width={200}
+                    />
+                    <Button
+                      type="button"
+                      label={editingUrlIndex !== null ? "Update URL" : "Add URL"}
+                      variant="primary"
+                      size="sm"
+                      isDisabled={!newUrl}
+                      icon={
+                        <Icon
+                          icon={
+                            editingUrlIndex !== null ? PencilIcon : PlusIcon
+                          }
+                          size="sm"
+                        />
+                      }
+                      onClick={onAddOrUpdateUrl}
+                    />
+                  </HStack>
+
+                  {errors.multipleUrls && (
+                    <Text size="xsm" color="accent">
+                      {errors.multipleUrls.message}
+                    </Text>
+                  )}
+
+                  {fields.length > 0 && (
+                    <List hasDividers density="compact">
+                      {fields.map((field, index) => (
+                        <ListItem
+                          key={field.id}
+                          label={field.name || "Untitled Link"}
+                          description={field.url}
+                          endContent={
+                            <HStack gap={1}>
+                              <IconButton
+                                label="Edit URL"
+                                variant="ghost"
+                                size="sm"
+                                icon={<Icon icon={PencilIcon} size="sm" />}
+                                onClick={() => onEditUrl(index)}
                               />
-                              <Toggle
-                                   checked={useMultipleUrls}
-                                   onChange={(val) => {
-                                        setValue("useMultipleUrls", val);
-                                        if (val) setValue("showToPortal", true); // Auto-enable portal if multiple
-                                   }}
-                                   label="Use Multi-Link Rotation"
-                                   variant="warning"
-                                   size="md"
+                              <IconButton
+                                label="Remove URL"
+                                variant="destructive"
+                                size="sm"
+                                icon={<Icon icon={TrashIcon} size="sm" />}
+                                onClick={() => remove(index)}
                               />
-                              <Toggle
-                                   checked={watch("isPinned")}
-                                   onChange={(val) => setValue("isPinned", val)}
-                                   label="Pin to Top"
-                                   variant="default"
-                                   size="md"
-                              />
-                         </div>
-                    </div>
+                            </HStack>
+                          }
+                        />
+                      ))}
+                    </List>
+                  )}
+                </VStack>
+              </Section>
+            )}
+          </VStack>
+        )}
 
-                    {/* Portal Details Section */}
-                    {showToPortal && (
-                         <div className="pt-8 border-t border-white/10 space-y-6 animate-in fade-in slide-in-from-top-4 duration-300">
-                              <h3 className="text-sm font-bold text-white uppercase tracking-widest flex items-center gap-4">
-                                   <span>Portal Details</span>
-                                   <div className="h-px bg-white/10 flex-1"></div>
-                              </h3>
+        <Divider />
 
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                   <Input
-                                        label="Display Name"
-                                        {...register("nameUrl")}
-                                        placeholder="Link Name"
-                                   />
-                                   <CategorySelect
-                                        label="Category"
-                                        value={watch("category") || ""}
-                                        onChange={(val) => setValue("category", val)}
-                                   />
-                              </div>
+        <VStack gap={3}>
+          <Controller
+            control={control}
+            name="showConfirmationPage"
+            render={({ field }) => (
+              <Switch
+                label="Enable Interstitial Confirmation Page"
+                value={field.value}
+                onChange={(checked) => field.onChange(checked)}
+              />
+            )}
+          />
 
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                   <div className="md:col-span-2">
-                                        <Input
-                                             label="Brief Description"
-                                             {...register("description")}
-                                             placeholder="Optional description..."
-                                        />
-                                   </div>
-                                   <div>
-                                        <Input
-                                             label="Price Value"
-                                             type="number"
-                                             step="0.01"
-                                             {...register("price", { valueAsNumber: true })}
-                                        />
-                                   </div>
-                              </div>
+          {showConfirmationPage && (
+            <Controller
+              control={control}
+              name="confirmationPageSettings.customMessage"
+              render={({ field }) => (
+                <TextInput
+                  label="Custom Interstitial Message"
+                  placeholder="e.g. You are leaving oktaa.my.id..."
+                  value={field.value || ""}
+                  onChange={(val) => field.onChange(val)}
+                  width="100%"
+                />
+              )}
+            />
+          )}
+        </VStack>
 
-                              {/* Multiple URLs Section */}
-                              {useMultipleUrls && (
-                                   <div className="space-y-4 pt-4">
-                                        <label className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest block">Rotation URLs</label>
+        <Divider />
 
-                                        <div className="bg-white/5 border border-white/10 p-4 space-y-4">
-                                             <div className="flex flex-col md:flex-row gap-4 items-end">
-                                                  <div className="w-full">
-                                                       <label className="text-xs text-zinc-400 mb-1 block">Target URL</label>
-                                                       <input
-                                                            className="w-full bg-black border border-white/20 px-3 py-2 text-white focus:outline-none focus:border-white/50 text-sm"
-                                                            value={newUrl}
-                                                            onChange={(e) => setNewUrl(e.target.value)}
-                                                            placeholder="https://..."
-                                                       />
-                                                  </div>
-                                                  <div className="w-full">
-                                                       <label className="text-xs text-zinc-400 mb-1 block">Label (Optional)</label>
-                                                       <input
-                                                            className="w-full bg-black border border-white/20 px-3 py-2 text-white focus:outline-none focus:border-white/50 text-sm"
-                                                            value={newUrlName}
-                                                            onChange={(e) => setNewUrlName(e.target.value)}
-                                                            placeholder="Label"
-                                                       />
-                                                  </div>
-                                                  <Button
-                                                       type="button"
-                                                       variant="primary"
-                                                       onClick={onAddOrUpdateUrl}
-                                                       disabled={!newUrl}
-                                                       className="mb-px"
-                                                  >
-                                                       {editingUrlIndex !== null ? <PencilIcon className="w-5 h-5" /> : <PlusIcon className="w-5 h-5" />}
-                                                  </Button>
-                                             </div>
-
-                                             {errors.multipleUrls && (
-                                                  <p className="text-red-500 text-xs mt-1">{errors.multipleUrls.message}</p>
-                                             )}
-
-                                             <div className="space-y-1 mt-4">
-                                                  {fields.map((field, index) => (
-                                                       <div key={field.id} className="flex items-center justify-between text-zinc-300 text-sm bg-black border border-white/10 p-3 hover:border-white/30 transition-colors">
-                                                            <div className="flex flex-col">
-                                                                 <span className="font-bold text-white">{field.name || "Untitled Link"}</span>
-                                                                 <span className="text-[10px] font-mono text-zinc-500 truncate max-w-md">{field.url}</span>
-                                                            </div>
-                                                            <div className="flex space-x-2">
-                                                                 <button
-                                                                      type="button"
-                                                                      onClick={() => onEditUrl(index)}
-                                                                      className="btn btn-square btn-xs btn-ghost text-zinc-400 hover:text-white"
-                                                                 >
-                                                                      <PencilIcon className="w-4 h-4" />
-                                                                 </button>
-                                                                 <button
-                                                                      type="button"
-                                                                      onClick={() => remove(index)}
-                                                                      className="btn btn-square btn-xs btn-ghost text-zinc-400 hover:text-red-500"
-                                                                 >
-                                                                      <TrashIcon className="w-4 h-4" />
-                                                                 </button>
-                                                            </div>
-                                                       </div>
-                                                  ))}
-                                             </div>
-                                        </div>
-                                   </div>
-                              )}
-                         </div>
-                    )}
-
-                    {/* Confirmation Page Section */}
-                    <div className="border-t border-white/10 pt-6">
-                         <Toggle
-                              checked={showConfirmationPage}
-                              onChange={(val) => setValue("showConfirmationPage", val)}
-                              label="Enable Interstitial Confirmation Page"
-                              variant="default"
-                              size="md"
-                         />
-
-                         {showConfirmationPage && (
-                              <div className="mt-4 animate-in fade-in slide-in-from-top-2">
-                                   <Input
-                                        label="Custom Interstitial Message"
-                                        {...register("confirmationPageSettings.customMessage")}
-                                        placeholder="e.g. 'You are leaving our site...'"
-                                   />
-                              </div>
-                         )}
-                    </div>
-
-                    <div className="flex justify-end space-x-4 pt-4 border-t border-white/10">
-                         <Button
-                              type="button"
-                              variant="secondary"
-                              onClick={onCancel}
-                              disabled={isSubmitting}
-                         >
-                              Cancel
-                         </Button>
-                         <Button
-                              type="submit"
-                              disabled={isSubmitting}
-                              variant="primary"
-                         >
-                              {isSubmitting ? "Processing..." : initialData ? "Save Changes" : "Create Link"}
-                         </Button>
-                    </div>
-               </form>
-          </FormWrapper>
-     );
+        <HStack hAlign="end" gap={3}>
+          <Button
+            type="button"
+            label="Cancel"
+            variant="secondary"
+            size="sm"
+            isDisabled={isSubmitting}
+            onClick={onCancel}
+          />
+          <Button
+            type="submit"
+            label={
+              isSubmitting
+                ? "Saving..."
+                : initialData
+                ? "Save Changes"
+                : "Create Link"
+            }
+            variant="primary"
+            size="sm"
+            isLoading={isSubmitting}
+          />
+        </HStack>
+      </VStack>
+    </form>
+  );
 }

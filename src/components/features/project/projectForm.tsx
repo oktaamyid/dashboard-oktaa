@@ -1,239 +1,357 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useState, type KeyboardEvent } from "react";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Project } from "@/app/types";
-import Input from "@/components/ui/input";
-import Button from "@/components/ui/button";
-import ImageUploader from "@/components/ui/imageUpload";
-import FormWrapper from "@/components/ui/form-wrapper";
-import { useToast } from "@/components/ui/toast";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Divider } from "@astryxdesign/core/Divider";
+import type { Project } from "@/app/types";
+import ImageUploader from "@/components/ui/imageUpload";
+import { useToast } from "@/components/ui/toast";
 import { uploadImage, deleteImage } from "@/lib/service";
-import { projectSchema, ProjectFormData } from "@/lib/schemas";
+import { projectSchema, type ProjectFormData } from "@/lib/schemas";
 
 interface ProjectFormProps {
-     initialData?: Project;
-     onSubmit: (data: Omit<Project, "id">) => Promise<void>;
-     onCancel?: () => void;
+  initialData?: Project;
+  onSubmit: (data: Omit<Project, "id">) => Promise<void>;
+  onCancel?: () => void;
 }
 
-export default function ProjectForm({ initialData, onSubmit, onCancel }: ProjectFormProps) {
-     const { showSuccess, showError } = useToast();
-     const [uploadProgress, setUploadProgress] = useState(0);
-     const [techInput, setTechInput] = useState("");
+export default function ProjectForm({
+  initialData,
+  onSubmit,
+  onCancel,
+}: ProjectFormProps) {
+  const { showSuccess, showError } = useToast();
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [techInput, setTechInput] = useState("");
 
-     const {
-          register,
-          handleSubmit,
-          setValue,
-          watch,
-          formState: { errors, isSubmitting },
-     } = useForm<ProjectFormData>({
-          resolver: zodResolver(projectSchema),
-          defaultValues: {
-               title: initialData?.title || "",
-               type: initialData?.type || "Website",
-               year: initialData?.year || new Date().getFullYear().toString(),
-               image: initialData?.image || "",
-               description: initialData?.description || "",
-               description_id: initialData?.description_id || "",
-               link: initialData?.link || "",
-               technology: initialData?.technology || [],
-          },
-     });
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<ProjectFormData>({
+    resolver: zodResolver(projectSchema),
+    defaultValues: {
+      title: initialData?.title || "",
+      type: initialData?.type || "Website",
+      year: initialData?.year || new Date().getFullYear().toString(),
+      image: initialData?.image || "",
+      description: initialData?.description || "",
+      description_id: initialData?.description_id || "",
+      link: initialData?.link || "",
+      technology: initialData?.technology || [],
+    },
+  });
 
-     const technology = watch("technology") || [];
-     const image = watch("image");
+  const technology = watch("technology") || [];
+  const image = watch("image");
 
-     const handleFileChange = async (file: File) => {
-          if (!file.type.startsWith("image/")) {
-               showError("Please upload an image file");
-               return;
-          }
-          if (file.size > 5 * 1024 * 1024) {
-               showError("File size is too large (maximum 5MB)");
-               return;
-          }
+  const handleFileChange = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      showError("Please upload an image file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showError("File size is too large (maximum 5MB)");
+      return;
+    }
 
-          const interval = setInterval(() => {
-               setUploadProgress((prev) => (prev >= 95 ? 95 : prev + 5));
-          }, 100);
+    const interval = setInterval(() => {
+      setUploadProgress((prev) => (prev >= 95 ? 95 : prev + 5));
+    }, 100);
 
-          try {
-               const { url } = await uploadImage(file);
-               setValue("image", url, { shouldDirty: true });
-               showSuccess("Image uploaded successfully");
-          } catch (error) {
-               console.error(error);
-               showError("Failed to upload image");
-          } finally {
-               clearInterval(interval);
-               setUploadProgress(0);
-          }
-     };
+    try {
+      const { url } = await uploadImage(file);
+      setValue("image", url, { shouldDirty: true });
+      showSuccess("Image uploaded");
+    } catch (error) {
+      console.error(error);
+      showError("Failed to upload image");
+    } finally {
+      clearInterval(interval);
+      setUploadProgress(0);
+    }
+  };
 
-     const handleRemoveImage = async () => {
-          if (image && image !== initialData?.image) {
-               try {
-                    await deleteImage(image);
-               } catch (err) {
-                    console.error("Failed to delete temp image", err);
-               }
-          }
-          setValue("image", "");
-     };
+  const handleRemoveImage = async () => {
+    if (image && image !== initialData?.image) {
+      try {
+        await deleteImage(image);
+      } catch (err) {
+        console.error("Failed to delete temp image", err);
+      }
+    }
+    setValue("image", "");
+  };
 
-     const addTechnology = (e: React.KeyboardEvent) => {
-          if (e.key === "Enter" || e.key === ",") {
-               e.preventDefault();
-               const newTech = techInput.trim();
-               if (newTech && !technology.includes(newTech)) {
-                    setValue("technology", [...technology, newTech], { shouldValidate: true });
-                    setTechInput("");
-               }
-          }
-     };
+  const addTechnology = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      const newTech = techInput.trim();
+      if (newTech && !technology.includes(newTech)) {
+        setValue("technology", [...technology, newTech], {
+          shouldValidate: true,
+        });
+        setTechInput("");
+      }
+    }
+  };
 
-     const removeTechnology = (tech: string) => {
-          setValue("technology", technology.filter((t) => t !== tech), { shouldValidate: true });
-     };
+  const removeTechnology = (tech: string) => {
+    setValue(
+      "technology",
+      technology.filter((t) => t !== tech),
+      { shouldValidate: true }
+    );
+  };
 
-     const onFormSubmit = async (data: ProjectFormData) => {
-          try {
-               await onSubmit({
-                    ...data,
-                    image: data.image || "",
-                    link: data.link || "",
-                    description_id: data.description_id || ""
-               });
-               showSuccess("Project saved successfully");
-          } catch (error) {
-               console.error(error);
-               showError("Failed to save project");
-          }
-     };
+  const onFormSubmit = async (data: ProjectFormData) => {
+    try {
+      await onSubmit({
+        ...data,
+        image: data.image || "",
+        link: data.link || "",
+        description_id: data.description_id || "",
+      });
+      showSuccess("Project saved");
+    } catch (error) {
+      console.error(error);
+      showError("Failed to save project");
+    }
+  };
 
-     return (
-          <FormWrapper
-               title={initialData ? "Edit Project" : "Initiate New Project"}
-               description={initialData ? "Modify existing project details" : "Add a new project to your portfolio"}
-          >
-               <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                         <div className="space-y-6">
-                              <Input
-                                   label="Project Title"
-                                   {...register("title")}
-                                   error={errors.title?.message}
-                                   placeholder="e.g. Neo-Tokyo Dashboard"
-                              />
+  return (
+    <form onSubmit={handleSubmit(onFormSubmit)}>
+      <VStack gap={5}>
+        <VStack gap={1}>
+          <Heading level={3}>
+            {initialData ? "Edit Project" : "New Project"}
+          </Heading>
+          <Text size="sm" color="secondary">
+            {initialData
+              ? "Update existing project details"
+              : "Add a new project to your portfolio"}
+          </Text>
+        </VStack>
 
-                              <div className="grid grid-cols-2 gap-4">
-                                   <div>
-                                        <label className="text-[10px] uppercase font-bold tracking-widest text-zinc-500 mb-2 block">
-                                             Type
-                                        </label>
-                                        <select
-                                             {...register("type")}
-                                             className="w-full bg-black border border-white/10 rounded-none p-3 text-white text-sm focus:outline-none focus:border-white/30"
-                                        >
-                                             <option value="Website">Website</option>
-                                             <option value="Mobile">Mobile</option>
-                                             <option value="Other">Other</option>
-                                        </select>
-                                        {errors.type && <p className="text-red-500 text-xs mt-1">{errors.type.message}</p>}
-                                   </div>
-                                   <Input
-                                        label="Year"
-                                        {...register("year")}
-                                        error={errors.year?.message}
-                                        placeholder="e.g. 2025"
-                                   />
-                              </div>
+        <Grid columns={{ minWidth: 280 }} gap={5}>
+          <VStack gap={4}>
+            <Controller
+              control={control}
+              name="title"
+              render={({ field }) => (
+                <TextInput
+                  label="Project Title"
+                  placeholder="e.g. Portfolio Dashboard"
+                  value={field.value}
+                  onChange={(val) => field.onChange(val)}
+                  isRequired
+                  width="100%"
+                  status={
+                    errors.title
+                      ? { type: "error", message: errors.title.message }
+                      : undefined
+                  }
+                />
+              )}
+            />
 
-                              <Input
-                                   label="Project URL"
-                                   {...register("link")}
-                                   error={errors.link?.message}
-                                   placeholder="https://..."
-                              />
+            <Grid columns={2} gap={3}>
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <Selector
+                    label="Type"
+                    width="100%"
+                    value={field.value}
+                    onChange={(val) => {
+                      if (val) field.onChange(val);
+                    }}
+                    options={[
+                      { value: "Website", label: "Website" },
+                      { value: "Mobile", label: "Mobile" },
+                      { value: "Other", label: "Other" },
+                    ]}
+                    status={
+                      errors.type
+                        ? { type: "error", message: errors.type.message }
+                        : undefined
+                    }
+                  />
+                )}
+              />
 
-                              <div>
-                                   <Input
-                                        label="Tech Stack (Press Enter)"
-                                        value={techInput}
-                                        onChange={(e) => setTechInput(e.target.value)}
-                                        onKeyDown={addTechnology}
-                                        placeholder="Type and press Enter..."
-                                        error={errors.technology?.message}
-                                   />
-                                   <div className="mt-3 flex flex-wrap gap-2">
-                                        {technology.map((tech) => (
-                                             <span
-                                                  key={tech}
-                                                  className="inline-flex items-center px-3 py-1 bg-white/5 border border-white/10 text-white text-[10px] uppercase font-bold tracking-wider group"
-                                             >
-                                                  {tech}
-                                                  <button
-                                                       type="button"
-                                                       onClick={() => removeTechnology(tech)}
-                                                       className="ml-2 text-zinc-500 group-hover:text-red-500 transition-colors"
-                                                  >
-                                                       <XMarkIcon className="w-3 h-3" />
-                                                  </button>
-                                             </span>
-                                        ))}
-                                   </div>
-                              </div>
-                         </div>
+              <Controller
+                control={control}
+                name="year"
+                render={({ field }) => (
+                  <TextInput
+                    label="Year"
+                    placeholder="e.g. 2025"
+                    value={field.value}
+                    onChange={(val) => field.onChange(val)}
+                    isRequired
+                    width="100%"
+                    status={
+                      errors.year
+                        ? { type: "error", message: errors.year.message }
+                        : undefined
+                    }
+                  />
+                )}
+              />
+            </Grid>
 
-                         <div>
-                              <div className="mb-2 block">
-                                   <label className="text-[10px] uppercase font-bold tracking-widest text-zinc-500">
-                                        Project Thumbnail
-                                   </label>
-                              </div>
-                              <ImageUploader
-                                   previewImage={image || null}
-                                   onFileChange={handleFileChange}
-                                   onRemoveImage={handleRemoveImage}
-                              />
-                              {uploadProgress > 0 && (
-                                   <div className="mt-2 text-right">
-                                        <span className="text-xs text-zinc-500">Uploading... {uploadProgress}%</span>
-                                   </div>
-                              )}
-                         </div>
-                    </div>
+            <Controller
+              control={control}
+              name="link"
+              render={({ field }) => (
+                <TextInput
+                  label="Project URL"
+                  type="url"
+                  placeholder="https://..."
+                  value={field.value || ""}
+                  onChange={(val) => field.onChange(val)}
+                  isOptional
+                  width="100%"
+                  status={
+                    errors.link
+                      ? { type: "error", message: errors.link.message }
+                      : undefined
+                  }
+                />
+              )}
+            />
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         <Input
-                              label="Description (EN)"
-                              {...register("description")}
-                              error={errors.description?.message}
-                              placeholder="Short description in English..."
-                         />
-                         <Input
-                              label="Description (ID)"
-                              {...register("description_id")}
-                              error={errors.description_id?.message}
-                              placeholder="Deskripsi singkat dalam Bahasa Indonesia..."
-                         />
-                    </div>
+            <VStack gap={2}>
+              <TextInput
+                label="Tech Stack (Press Enter)"
+                placeholder="Type and press Enter..."
+                value={techInput}
+                onChange={(val) => setTechInput(val)}
+                onKeyDown={addTechnology}
+                width="100%"
+                status={
+                  errors.technology
+                    ? { type: "error", message: errors.technology.message }
+                    : undefined
+                }
+              />
+              {technology.length > 0 && (
+                <HStack gap={1} wrap="wrap">
+                  {technology.map((tech) => (
+                    <Button
+                      key={tech}
+                      type="button"
+                      label={tech}
+                      variant="secondary"
+                      size="sm"
+                      endContent={<Icon icon={XMarkIcon} size="xsm" />}
+                      onClick={() => removeTechnology(tech)}
+                    />
+                  ))}
+                </HStack>
+              )}
+            </VStack>
+          </VStack>
 
-                    <div className="flex justify-end space-x-4 pt-8 border-t border-white/10">
-                         {onCancel && (
-                              <Button type="button" variant="secondary" onClick={onCancel}>
-                                   Cancel
-                              </Button>
-                         )}
-                         <Button type="submit" variant="primary" disabled={isSubmitting}>
-                              {isSubmitting ? "Saving..." : initialData ? "Update Project" : "Save Project"}
-                         </Button>
-                    </div>
-               </form>
-          </FormWrapper>
-     );
+          <VStack gap={2}>
+            <ImageUploader
+              previewImage={image || null}
+              onFileChange={handleFileChange}
+              onRemoveImage={handleRemoveImage}
+            />
+            {uploadProgress > 0 && (
+              <Text size="xsm" color="secondary">
+                Uploading... {uploadProgress}%
+              </Text>
+            )}
+          </VStack>
+        </Grid>
+
+        <Grid columns={{ minWidth: 260 }} gap={4}>
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <TextArea
+                label="Description (EN)"
+                placeholder="Short description in English..."
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                isRequired
+                rows={3}
+                width="100%"
+                status={
+                  errors.description
+                    ? { type: "error", message: errors.description.message }
+                    : undefined
+                }
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="description_id"
+            render={({ field }) => (
+              <TextArea
+                label="Description (ID)"
+                placeholder="Deskripsi singkat dalam Bahasa Indonesia..."
+                value={field.value || ""}
+                onChange={(val) => field.onChange(val)}
+                isOptional
+                rows={3}
+                width="100%"
+                status={
+                  errors.description_id
+                    ? { type: "error", message: errors.description_id.message }
+                    : undefined
+                }
+              />
+            )}
+          />
+        </Grid>
+
+        <Divider />
+
+        <HStack hAlign="end" gap={3}>
+          {onCancel && (
+            <Button
+              type="button"
+              label="Cancel"
+              variant="secondary"
+              size="sm"
+              onClick={onCancel}
+            />
+          )}
+          <Button
+            type="submit"
+            label={
+              isSubmitting
+                ? "Saving..."
+                : initialData
+                ? "Update Project"
+                : "Save Project"
+            }
+            variant="primary"
+            size="sm"
+            isLoading={isSubmitting}
+          />
+        </HStack>
+      </VStack>
+    </form>
+  );
 }

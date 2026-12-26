@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useRef, useState } from "react";
 import Image from "next/image";
+import { Button } from "@astryxdesign/core/Button";
 
 interface ImageUploaderProps {
      previewImage: string | null;
@@ -83,13 +84,20 @@ export default function ImageUploader({
                     </div>
 
                     {/* Controls */}
-                    <div className="flex flex-col gap-2 w-full">
+                    <div className="flex flex-col items-start gap-2 w-full">
                          <input
                               type="file"
                               ref={fileInputRef}
                               onChange={handleFileChange}
                               accept="image/*"
-                              className="file-input file-input-bordered file-input-sm w-full rounded-none bg-black text-white border-white/20 focus:outline-none"
+                              className="hidden"
+                         />
+                         <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              label={previewImage ? "Change Image" : "Upload Image"}
+                              onClick={() => fileInputRef.current?.click()}
                          />
                          <div className="text-[10px] text-zinc-500 uppercase tracking-wide">
                               {isDragging ? "Drop image to upload" : "Supports JPG/PNG. Max 5MB. Drag & Drop supported."}

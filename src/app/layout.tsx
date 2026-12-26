@@ -1,7 +1,8 @@
-import { Raleway } from "next/font/google";
 import "./globals.css";
+import { Raleway } from "next/font/google";
 import { Metadata } from 'next';
 import { ToastProvider } from "@/components/ui/toast";
+import { AstryxProvider } from "@/components/providers/AstryxProvider";
 import { ASSETS } from "@/lib/assets";
 
 const raleway =  ({
@@ -63,9 +64,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
      return (
           <html lang="en">
                <body className={raleway.variable}>
-                    <ToastProvider>
-                         {children}
-                    </ToastProvider>
+                    <AstryxProvider>
+                         <ToastProvider>
+                              {children}
+                         </ToastProvider>
+                    </AstryxProvider>
                </body>
           </html>
      );

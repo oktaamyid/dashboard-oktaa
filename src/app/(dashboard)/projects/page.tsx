@@ -1,126 +1,143 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import Skeleton from 'react-loading-skeleton';
-import ProjectForm from '@/components/features/project/projectForm';
-import ProjectTable from '@/components/features/project/projectTable';
-import { Project } from '@/app/types';
-import Button from '@/components/ui/button';
-import { getProjects, createProject, updateProject, deleteProject } from '@/lib/service';
-import { useToast } from '@/components/ui/toast';
-import DownloadPortfolioButton from '@/components/pdf/DownloadPortfolioButton';
+import { useState, useEffect } from "react";
+import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Section } from "@astryxdesign/core/Section";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import ProjectForm from "@/components/features/project/projectForm";
+import ProjectTable from "@/components/features/project/projectTable";
+import type { Project } from "@/app/types";
+import {
+  getProjects,
+  createProject,
+  updateProject,
+  deleteProject,
+} from "@/lib/service";
+import { useToast } from "@/components/ui/toast";
+import DownloadPortfolioButton from "@/components/pdf/DownloadPortfolioButton";
 
 export default function ProjectsPage() {
-     const { showSuccess, showError } = useToast();
-     const [projects, setProjects] = useState<Project[]>([]);
-     const [loading, setLoading] = useState(true);
-     const [editingProject, setEditingProject] = useState<Project | null>(null);
-     const [showForm, setShowForm] = useState(false);
+  const { showSuccess, showError } = useToast();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [showForm, setShowForm] = useState(false);
 
-     useEffect(() => {
-          const fetchProjects = async () => {
-               try {
-                    const fetchedProjects = await getProjects();
-                    setProjects(fetchedProjects);
-               } catch (error) {
-                    console.error('Error fetching projects:', error);
-               } finally {
-                    setLoading(false);
-               }
-          };
-          fetchProjects();
-     }, []);
+  const fetchProjects = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const fetchedProjects = await getProjects();
+      setProjects(fetchedProjects);
+    } catch (err) {
+      console.error("Error fetching projects:", err);
+      setError("Failed to load projects.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-     const handleSubmit = async (data: Omit<Project, 'id'>) => {
-          try {
-               if (editingProject) {
-                    await updateProject(editingProject.id, data);
-                    setProjects(projects.map((p) => (p.id === editingProject.id ? { ...p, ...data } : p)));
-                    setEditingProject(null);
-                    setShowForm(false);
-               } else {
-                    const newProjectId = await createProject(data);
-                    setProjects([...projects, { id: newProjectId, ...data }]);
-                    setShowForm(false);
-               }
-          } catch (error) {
-               throw error; // Ditangani oleh ProjectForm
-          }
-     };
+  useEffect(() => {
+    fetchProjects();
+  }, []);
 
-     const handleEdit = (project: Project) => {
-          setEditingProject(project);
-          setShowForm(true);
-     };
+  const handleSubmit = async (data: Omit<Project, "id">) => {
+    if (editingProject) {
+      await updateProject(editingProject.id, data);
+      setProjects(
+        projects.map((p) => (p.id === editingProject.id ? { ...p, ...data } : p))
+      );
+      setEditingProject(null);
+      setShowForm(false);
+    } else {
+      const newProjectId = await createProject(data);
+      setProjects([...projects, { id: newProjectId, ...data }]);
+      setShowForm(false);
+    }
+  };
 
-     const handleDelete = async (id: string) => {
-          try {
-               await deleteProject(id);
-               setProjects(projects.filter((p) => p.id !== id));
-               showSuccess("Project deleted successfully");
-          } catch (error) {
-               showError("Failed to delete project");
-               console.error('Error deleting project:', error);
-          }
-     };
+  const handleEdit = (project: Project) => {
+    setEditingProject(project);
+    setShowForm(true);
+  };
 
-     const handleCancel = () => {
-          setEditingProject(null);
-          setShowForm(false);
-     };
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteProject(id);
+      setProjects(projects.filter((p) => p.id !== id));
+      showSuccess("Project deleted");
+    } catch (err) {
+      showError("Failed to delete project");
+      console.error("Error deleting project:", err);
+    }
+  };
 
-     if (loading) {
-          return (
-               <div className="space-y-6">
-                    <div className="space-y-1">
-                         <h1 className="text-3xl font-black text-white uppercase tracking-tighter">Projects</h1>
-                         <p className="text-zinc-500 text-xs uppercase tracking-widest">Loading data...</p>
-                    </div>
-                    <Skeleton height={40} className="mb-4" />
-                    <Skeleton count={5} height={60} className="mb-2" />
-               </div>
-          );
-     }
+  const handleCancel = () => {
+    setEditingProject(null);
+    setShowForm(false);
+  };
 
-     return (
-          <div className="space-y-6">
-               <div className="flex justify-between items-end border-b border-white/10 pb-6">
-                    <div className="space-y-1">
-                         <h1 className="text-3xl font-black text-white uppercase tracking-tighter">Projects</h1>
-                         <p className="text-zinc-500 text-xs uppercase tracking-widest">Manage Portfolio Items</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                         <DownloadPortfolioButton projects={projects} />
-                         {!showForm && (
-                              <Button
-                                   onClick={() => setShowForm(true)}
-                                   variant="primary"
-                                   size="sm"
-                              >
-                                   New Project
-                              </Button>
-                         )}
-                    </div>
-               </div>
+  return (
+    <VStack gap={6}>
+      <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
+        <VStack gap={1}>
+          <Heading level={1}>Projects</Heading>
+          <Text size="sm" color="secondary">
+            Manage Portfolio Items
+          </Text>
+        </VStack>
+        <HStack gap={3} vAlign="center">
+          <DownloadPortfolioButton projects={projects} />
+          {!showForm && (
+            <Button
+              label="New Project"
+              variant="primary"
+              size="sm"
+              onClick={() => setShowForm(true)}
+            />
+          )}
+        </HStack>
+      </HStack>
 
-               {showForm && (
-                    <div className="bg-black border border-white/10 p-6 animate-in fade-in slide-in-from-top-4">
-                         <ProjectForm
-                              initialData={editingProject || undefined}
-                              onSubmit={handleSubmit}
-                              onCancel={handleCancel}
-                         />
-                    </div>
-               )}
+      {showForm && (
+        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+          <ProjectForm
+            initialData={editingProject || undefined}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+          />
+        </Section>
+      )}
 
-               <div className="border border-white/10 rounded-none overflow-hidden">
-                    <ProjectTable
-                         projects={projects}
-                         onEdit={handleEdit}
-                         onDelete={handleDelete}
-                         isLoading={loading}
-                    />
-               </div>
+      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+        {loading ? (
+          <VStack gap={2}>
+            <Skeleton width="100%" height={40} />
+            <Skeleton width="100%" height={56} />
+            <Skeleton width="100%" height={56} />
+          </VStack>
+        ) : error ? (
+          <EmptyState
+            title="Unable to load projects"
+            description={error}
+            actions={<Button label="Retry" variant="primary" onClick={fetchProjects} />}
+          />
+        ) : (
+          <div className="w-full overflow-x-auto">
+            <ProjectTable
+              projects={projects}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              isLoading={loading}
+            />
           </div>
-     );
+        )}
+      </Section>
+    </VStack>
+  );
 }

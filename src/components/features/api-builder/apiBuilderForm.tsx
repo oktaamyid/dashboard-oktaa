@@ -1,193 +1,289 @@
 "use client";
 
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Input from "@/components/ui/input";
-import Select from "@/components/ui/select";
-import Button from "@/components/ui/button";
-import FormWrapper from "@/components/ui/form-wrapper";
-import { useToast } from "@/components/ui/toast";
-import { apiEndpointSchema, ApiEndpointFormData } from "@/lib/schemas";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { ApiEndpoint } from "@/app/types";
+import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Divider } from "@astryxdesign/core/Divider";
+import { useToast } from "@/components/ui/toast";
+import { apiEndpointSchema, type ApiEndpointFormData } from "@/lib/schemas";
+import type { ApiEndpoint } from "@/app/types";
 
 interface ApiBuilderFormProps {
-     initialData?: ApiEndpoint;
-     onSubmit: (data: ApiEndpoint, isEdit: boolean) => Promise<void>;
-     onCancel: () => void;
+  initialData?: ApiEndpoint;
+  onSubmit: (data: ApiEndpoint, isEdit: boolean) => Promise<void>;
+  onCancel: () => void;
 }
 
-export default function ApiBuilderForm({ initialData, onSubmit, onCancel }: ApiBuilderFormProps) {
-     const { showSuccess, showError } = useToast();
+export default function ApiBuilderForm({
+  initialData,
+  onSubmit,
+  onCancel,
+}: ApiBuilderFormProps) {
+  const { showError } = useToast();
 
-     const {
-          register,
-          control,
-          handleSubmit,
-          formState: { errors, isSubmitting },
-     } = useForm<ApiEndpointFormData>({
-          resolver: zodResolver(apiEndpointSchema),
-          defaultValues: {
-               name: initialData?.name || "",
-               slug: initialData?.slug || "",
-               method: (initialData?.method as "GET" | "POST") || "GET",
-               fields: initialData?.fields?.map(f => ({
-                    fieldName: f.fieldName,
-                    type: f.type as "text" | "number" | "boolean" | "date",
-                    required: f.required,
-                    defaultValue: f.defaultValue
-               })) || []
-          } as any,
-     });
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ApiEndpointFormData>({
+    resolver: zodResolver(apiEndpointSchema),
+    defaultValues: {
+      name: initialData?.name || "",
+      slug: initialData?.slug || "",
+      method: (initialData?.method as "GET" | "POST") || "GET",
+      fields:
+        initialData?.fields?.map((f) => ({
+          fieldName: f.fieldName,
+          type: f.type as "text" | "number" | "boolean" | "date",
+          required: f.required,
+          defaultValue:
+            f.defaultValue === null || f.defaultValue === undefined
+              ? undefined
+              : f.defaultValue,
+        })) || [],
+    },
+  });
 
-     const { fields, append, remove } = useFieldArray({
-          control,
-          name: "fields",
-     });
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "fields",
+  });
 
-     const onFormSubmit = async (data: ApiEndpointFormData) => {
-          try {
-               // Map form data to ApiEndpoint structure
-               // We need to preserve ID if it exists (for edits) or let backend handle it
-               // The parent handles the ID logic typically, but here we construct the object
-               const apiData: ApiEndpoint = {
-                    id: initialData?.id || "", // ID is required by type, preserve if exists
-                    slug: data.slug,
-                    method: data.method,
-                    name: data.name,
-                    fields: data.fields.map(f => ({
-                         fieldName: f.fieldName,
-                         type: f.type,
-                         required: f.required,
-                         defaultValue: f.defaultValue ?? null // Convert undefined to null if needed
-                    }))
-               };
+  const onFormSubmit = async (data: ApiEndpointFormData) => {
+    try {
+      const apiData: ApiEndpoint = {
+        id: initialData?.id || "",
+        slug: data.slug,
+        method: data.method,
+        name: data.name,
+        fields: data.fields.map((f) => ({
+          fieldName: f.fieldName,
+          type: f.type,
+          required: f.required,
+          defaultValue: f.defaultValue ?? null,
+        })),
+      };
 
-               await onSubmit(apiData, !!initialData);
-               // Success message handled by parent based on promise, but we can show one here too or removing it to avoid double toast
-               // Parent checks isEdit to show "Updated" vs "Created"
-          } catch (error) {
-               console.error(error);
-               showError("Failed to save endpoint");
-          }
-     };
+      await onSubmit(apiData, Boolean(initialData));
+    } catch (error) {
+      console.error(error);
+      showError("Failed to save endpoint");
+    }
+  };
 
-     return (
-          <FormWrapper
-               title={initialData ? "Edit Endpoint" : "Create Endpoint"}
-               description="Define your visual API schema"
-          >
-               <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                         <div className="md:col-span-1">
-                              <Select
-                                   label="HTTP Method"
-                                   {...register("method")}
-                                   options={[
-                                        { value: "GET", label: "GET (Fetch Data)" },
-                                        { value: "POST", label: "POST (Submit Data)" }
-                                   ]}
-                              />
-                              {errors.method && <p className="text-red-500 text-xs mt-1">{errors.method.message}</p>}
-                         </div>
-                         <div className="md:col-span-2">
-                              <Input
-                                   label="Endpoint Slug"
-                                   {...register("slug")}
-                                   error={errors.slug?.message}
-                                   placeholder="e.g. users"
-                              />
-                         </div>
-                    </div>
+  return (
+    <form onSubmit={handleSubmit(onFormSubmit)}>
+      <VStack gap={5}>
+        <VStack gap={1}>
+          <Heading level={3}>
+            {initialData ? "Edit Endpoint" : "Create Endpoint"}
+          </Heading>
+          <Text size="sm" color="secondary">
+            Define your dynamic REST API schema
+          </Text>
+        </VStack>
 
-                    <Input
-                         label="Description / Name"
-                         {...register("name")}
-                         error={errors.name?.message}
-                         placeholder="e.g. Get All Active Users"
+        <Grid columns={{ minWidth: 240 }} gap={4}>
+          <Controller
+            control={control}
+            name="method"
+            render={({ field }) => (
+              <Selector
+                label="HTTP Method"
+                width="100%"
+                value={field.value}
+                onChange={(val) => {
+                  if (val) field.onChange(val);
+                }}
+                options={[
+                  { value: "GET", label: "GET (Fetch Data)" },
+                  { value: "POST", label: "POST (Submit Data)" },
+                ]}
+                status={
+                  errors.method
+                    ? { type: "error", message: errors.method.message }
+                    : undefined
+                }
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="slug"
+            render={({ field }) => (
+              <TextInput
+                label="Endpoint Slug"
+                placeholder="e.g. users"
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                isRequired
+                width="100%"
+                status={
+                  errors.slug
+                    ? { type: "error", message: errors.slug.message }
+                    : undefined
+                }
+              />
+            )}
+          />
+        </Grid>
+
+        <Controller
+          control={control}
+          name="name"
+          render={({ field }) => (
+            <TextInput
+              label="Description / Name"
+              placeholder="e.g. Get All Active Users"
+              value={field.value}
+              onChange={(val) => field.onChange(val)}
+              isRequired
+              width="100%"
+              status={
+                errors.name
+                  ? { type: "error", message: errors.name.message }
+                  : undefined
+              }
+            />
+          )}
+        />
+
+        <Divider />
+
+        <VStack gap={4}>
+          <HStack hAlign="between" vAlign="center">
+            <Heading level={4}>Schema Fields</Heading>
+            <Button
+              type="button"
+              label="Add Field"
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={PlusIcon} size="sm" />}
+              onClick={() =>
+                append({ fieldName: "", type: "text", required: false })
+              }
+            />
+          </HStack>
+
+          {fields.length === 0 ? (
+            <EmptyState
+              isCompact
+              title="No fields defined"
+              description="This endpoint will return or accept raw payloads until fields are added."
+            />
+          ) : (
+            <VStack gap={3}>
+              {fields.map((field, index) => (
+                <Card key={field.id} padding={4}>
+                  <HStack gap={3} vAlign="end" wrap="wrap">
+                    <Controller
+                      control={control}
+                      name={`fields.${index}.fieldName`}
+                      render={({ field: f }) => (
+                        <TextInput
+                          label="Field Name"
+                          placeholder="key_name"
+                          value={f.value}
+                          onChange={(val) => f.onChange(val)}
+                          width={220}
+                          status={
+                            errors.fields?.[index]?.fieldName
+                              ? {
+                                  type: "error",
+                                  message:
+                                    errors.fields[index]?.fieldName?.message,
+                                }
+                              : undefined
+                          }
+                        />
+                      )}
                     />
 
-                    {/* Fields Builder */}
-                    <div className="pt-6 border-t border-white/10">
-                         <div className="flex justify-between items-center mb-6">
-                              <h3 className="text-sm font-bold text-white uppercase tracking-widest">Schema Fields</h3>
-                              <Button
-                                   type="button"
-                                   variant="primary"
-                                   size="sm"
-                                   onClick={() => append({ fieldName: "", type: "text", required: false })}
-                              >
-                                   <PlusIcon className="w-4 h-4 mr-2" /> Add Field
-                              </Button>
-                         </div>
+                    <Controller
+                      control={control}
+                      name={`fields.${index}.type`}
+                      render={({ field: f }) => (
+                        <Selector
+                          label="Data Type"
+                          width={170}
+                          value={f.value}
+                          onChange={(val) => {
+                            if (val) f.onChange(val);
+                          }}
+                          options={[
+                            { value: "text", label: "Text String" },
+                            { value: "number", label: "Number" },
+                            { value: "boolean", label: "Boolean" },
+                            { value: "date", label: "Date/Time" },
+                          ]}
+                        />
+                      )}
+                    />
 
-                         {fields.length === 0 && (
-                              <div className="text-center py-8 border border-dashed border-white/10 bg-white/5">
-                                   <p className="text-zinc-500 text-sm">No fields defined. This endpoint will return/accept raw data.</p>
-                              </div>
-                         )}
+                    <Controller
+                      control={control}
+                      name={`fields.${index}.required`}
+                      render={({ field: f }) => (
+                        <CheckboxInput
+                          label="Required"
+                          value={f.value}
+                          onChange={(checked) => f.onChange(checked)}
+                        />
+                      )}
+                    />
 
-                         <div className="space-y-3">
-                              {fields.map((field, index) => (
-                                   <div key={field.id} className="grid grid-cols-12 gap-4 items-start bg-black border border-white/10 p-4 animate-in fade-in slide-in-from-left-2">
-                                        <div className="col-span-4">
-                                             <Input
-                                                  label={index === 0 ? "Field Name" : undefined}
-                                                  {...register(`fields.${index}.fieldName`)}
-                                                  error={errors.fields?.[index]?.fieldName?.message}
-                                                  placeholder="key_name"
-                                                  className="h-9"
-                                             />
-                                        </div>
-                                        <div className="col-span-3">
-                                             <Select
-                                                  label={index === 0 ? "Data Type" : undefined}
-                                                  {...register(`fields.${index}.type`)}
-                                                  options={[
-                                                       { value: "text", label: "Text String" },
-                                                       { value: "number", label: "Number" },
-                                                       { value: "boolean", label: "Boolean" },
-                                                       { value: "date", label: "Date/Time" },
-                                                  ]}
-                                                  className="h-9"
-                                             />
-                                        </div>
-                                        <div className="col-span-4 pt-1">
-                                             {index === 0 && <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">Options</label>}
-                                             <div className="flex items-center space-x-4 h-9">
-                                                  <label className="flex items-center gap-2 cursor-pointer">
-                                                       <input
-                                                            type="checkbox"
-                                                            {...register(`fields.${index}.required`)}
-                                                            className="w-4 h-4 rounded border-white/20 bg-black text-white focus:ring-0 checked:bg-white"
-                                                       />
-                                                       <span className="text-xs text-zinc-300 uppercase font-bold tracking-wider">Req</span>
-                                                  </label>
-                                             </div>
-                                        </div>
-                                        <div className="col-span-1 flex justify-end">
-                                             <button
-                                                  type="button"
-                                                  onClick={() => remove(index)}
-                                                  className={`text-zinc-500 hover:text-red-500 transition-colors ${index === 0 ? 'mt-7' : 'mt-2'}`}
-                                             >
-                                                  <TrashIcon className="w-5 h-5" />
-                                             </button>
-                                        </div>
-                                   </div>
-                              ))}
-                         </div>
-                    </div>
+                    <IconButton
+                      label="Remove field"
+                      variant="destructive"
+                      size="sm"
+                      icon={<Icon icon={TrashIcon} size="sm" />}
+                      onClick={() => remove(index)}
+                    />
+                  </HStack>
+                </Card>
+              ))}
+            </VStack>
+          )}
+        </VStack>
 
-                    <div className="flex justify-end gap-4 pt-8 border-t border-white/10">
-                         <Button type="button" variant="secondary" onClick={onCancel}>
-                              Cancel
-                         </Button>
-                         <Button type="submit" disabled={isSubmitting} variant="primary">
-                              {isSubmitting ? "Saving Endpoint..." : initialData ? "Update Endpoint" : "Create Endpoint"}
-                         </Button>
-                    </div>
-               </form>
-          </FormWrapper>
-     );
+        <Divider />
+
+        <HStack hAlign="end" gap={3}>
+          <Button
+            type="button"
+            label="Cancel"
+            variant="secondary"
+            size="sm"
+            onClick={onCancel}
+          />
+          <Button
+            type="submit"
+            label={
+              isSubmitting
+                ? "Saving..."
+                : initialData
+                ? "Update Endpoint"
+                : "Create Endpoint"
+            }
+            variant="primary"
+            size="sm"
+            isLoading={isSubmitting}
+          />
+        </HStack>
+      </VStack>
+    </form>
+  );
 }

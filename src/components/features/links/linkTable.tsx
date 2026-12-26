@@ -1,186 +1,262 @@
-// components/link-table.tsx
 "use client";
 
-import { useState } from "react";
-import Table from "@/components/ui/table";
-import Button from "@/components/ui/button";
+import { useState, useMemo } from "react";
+import { PencilIcon, TrashIcon, ChartBarIcon } from "@heroicons/react/24/outline";
+import { Table, pixel, proportional, type TableColumn } from "@astryxdesign/core/Table";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Link as AstryxLink } from "@astryxdesign/core/Link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import LinkAnalytics from "@/components/features/links/linkAnalytics";
-import { Link } from "@/app/types";
-import { PencilIcon, TrashIcon, ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
-import Input from "@/components/ui/input";
+import type { Link } from "@/app/types";
 import { useToast } from "@/components/ui/toast";
 
 interface LinkTableProps {
-     links: Link[];
-     onEdit: (link: Link) => void;
-     onDelete: (id: string) => void;
-     isLoading?: boolean;
+  links: Link[];
+  onEdit: (link: Link) => void;
+  onDelete: (id: string) => void;
+  isLoading?: boolean;
 }
 
-interface LinkTableRow {
-     id: string;
-     name: string;
-     originalUrl: string;
-     shortUrl: string;
-     clicks: number;
-     showToPortal: boolean;
-     showConfirmationPage: boolean;
-}
+type LinkRow = Record<string, unknown>;
 
-export default function LinkTable({ links, onEdit, onDelete, isLoading = false }: LinkTableProps) {
-     const { showError } = useToast();
-     const [expandedLinkId, setExpandedLinkId] = useState<string | null>(null);
-     const [searchTerm, setSearchTerm] = useState("");
+export default function LinkTable({
+  links,
+  onEdit,
+  onDelete,
+  isLoading = false,
+}: LinkTableProps) {
+  const { showError } = useToast();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [analyticsLink, setAnalyticsLink] = useState<Link | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Link | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-     const toggleAnalytics = (id: string) => {
-          setExpandedLinkId(expandedLinkId === id ? null : id);
-     };
+  const filteredLinks = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return links;
+    return links.filter((link) =>
+      [
+        link.nameUrl || "",
+        link.originalUrl,
+        link.shortUrl || "",
+        String(link.clicks || 0),
+        link.showToPortal ? "portal" : "",
+        link.showConfirmationPage ? "confirm" : "",
+      ].some((val) => val.toLowerCase().includes(q))
+    );
+  }, [links, searchTerm]);
 
-     const columns = [
-          "name",
-          "originalUrl",
-          "shortUrl",
-          "clicks",
-          "status",
-          "actions"
-     ];
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      await onDelete(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (error) {
+      console.error("Failed to delete link:", error);
+      showError("Failed to delete link");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
-     const filteredData = links.filter(link => {
-          return Object.values({
-               name: link.nameUrl || '',
-               originalUrl: link.originalUrl,
-               shortUrl: link.shortUrl || '',
-               clicks: String(link.clicks || 0),
-               status: `${link.showToPortal ? "Yes" : "No"}, ${link.showConfirmationPage ? "Yes" : "No"}`,
-          }).some(value =>
-               value.toLowerCase().includes(searchTerm.toLowerCase())
-          );
-     });
+  if (isLoading) {
+    return (
+      <VStack gap={3}>
+        <Skeleton width={280} height={36} />
+        <Skeleton width="100%" height={40} />
+        <Skeleton width="100%" height={52} />
+        <Skeleton width="100%" height={52} />
+      </VStack>
+    );
+  }
 
-     const renderCell = (column: string, row: LinkTableRow) => {
-          const link = links.find(l => l.id === row.id)!;
+  const columns: TableColumn<LinkRow>[] = [
+    {
+      key: "nameUrl",
+      header: "Name",
+      width: proportional(1, { minWidth: 130 }),
+      renderCell: (row) => (
+        <Text weight="semibold">{(row as unknown as Link).nameUrl || "-"}</Text>
+      ),
+    },
+    {
+      key: "originalUrl",
+      header: "Destination",
+      width: proportional(1.5, { minWidth: 180 }),
+      renderCell: (row) => (
+        <Text size="xsm" color="secondary" maxLines={1}>
+          {(row as unknown as Link).originalUrl}
+        </Text>
+      ),
+    },
+    {
+      key: "shortUrl",
+      header: "Slug",
+      width: proportional(0.8, { minWidth: 110 }),
+      renderCell: (row) => {
+        const slug = (row as unknown as Link).shortUrl;
+        return slug ? (
+          <AstryxLink href={`/${slug}`} target="_blank" rel="noopener noreferrer">
+            /{slug}
+          </AstryxLink>
+        ) : (
+          "-"
+        );
+      },
+    },
+    {
+      key: "clicks",
+      header: "Clicks",
+      align: "end",
+      width: pixel(80),
+      renderCell: (row) => (row as unknown as Link).clicks || 0,
+    },
+    {
+      key: "status",
+      header: "Status",
+      width: pixel(150),
+      renderCell: (row) => {
+        const link = row as unknown as Link;
+        return (
+          <HStack gap={1} wrap="wrap">
+            {link.showToPortal && <Badge label="Portal" variant="success" />}
+            {link.showConfirmationPage && <Badge label="Confirm" variant="warning" />}
+            {!link.showToPortal && !link.showConfirmationPage && (
+              <Badge label="Direct" variant="neutral" />
+            )}
+          </HStack>
+        );
+      },
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "end",
+      width: pixel(130),
+      renderCell: (row) => {
+        const link = row as unknown as Link;
+        return (
+          <HStack gap={1} hAlign="end" wrap="nowrap">
+            <IconButton
+              label="View link analytics"
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={ChartBarIcon} size="sm" />}
+              onClick={() => setAnalyticsLink(link)}
+            />
+            <IconButton
+              label="Edit link"
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={PencilIcon} size="sm" />}
+              onClick={() => onEdit(link)}
+            />
+            <IconButton
+              label="Delete link"
+              variant="destructive"
+              size="sm"
+              icon={<Icon icon={TrashIcon} size="sm" />}
+              onClick={() => setDeleteTarget(link)}
+            />
+          </HStack>
+        );
+      },
+    },
+  ];
 
-          switch (column) {
-               case 'name':
-                    return link.nameUrl || '-';
-               case 'originalUrl':
-                    return (
-                         <span className="truncate max-w-xs block" title={link.originalUrl}>
-                              {link.originalUrl}
-                         </span>
-                    );
-               case 'shortUrl':
-                    return link.shortUrl ? (
-                         <a
-                              href={`/${link.shortUrl}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-400 hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                         >
-                              /{link.shortUrl}
-                         </a>
-                    ) : '-';
-               case 'clicks':
-                    return (
-                         <div
-                              className="flex items-center cursor-pointer"
-                              onClick={() => toggleAnalytics(link.id)}
-                         >
-                              {link.clicks || 0}
-                              {expandedLinkId === link.id ? (
-                                   <ChevronUpIcon className="w-4 h-4 ml-1" />
-                              ) : (
-                                   <ChevronDownIcon className="w-4 h-4 ml-1" />
-                              )}
-                         </div>
-                    );
-               case 'status':
-                    return (
-                         <div className="flex flex-col">
-                              <span>Portal: {link.showToPortal ? "Yes" : "No"}</span>
-                              <span>Confirm: {link.showConfirmationPage ? "Yes" : "No"}</span>
-                         </div>
-                    );
-               case 'actions':
-                    return (
-                         <div className="flex space-x-2">
-                              <Button
-                                   variant="secondary"
-                                   onClick={() => onEdit(link)}
-                                   className="p-1"
-                                   aria-label="Edit"
-                              >
-                                   <PencilIcon className="w-5 h-5" />
-                              </Button>
-                              <Button
-                                   variant="danger"
-                                   onClick={async () => {
-                                        if (confirm("Are you sure you want to delete this link?")) {
-                                             try {
-                                                  await onDelete(link.id);
-                                             } catch (error) {
-                                                  console.error('Failed to delete link: ', error);
-                                                  showError('Failed to delete link');
-                                             }
-                                        }
-                                   }}
-                                   className="p-1"
-                                   aria-label="Delete"
-                              >
-                                   <TrashIcon className="w-5 h-5" />
-                              </Button>
-                         </div>
-                    );
-               default:
-                    return row[column as keyof LinkTableRow] as React.ReactNode;
-          }
-     };
+  return (
+    <VStack gap={4}>
+      <TextInput
+        label="Search"
+        type="search"
+        placeholder="Filter links by name, slug, or URL..."
+        value={searchTerm}
+        onChange={(val) => setSearchTerm(val)}
+        hasClear
+        startIcon="search"
+        width={300}
+      />
 
-     const renderExpandedRow = (row: LinkTableRow) => {
-          const link = links.find(l => l.id === row.id);
-          return link ? <LinkAnalytics link={link} /> : null;
-     };
+      <Table
+        data={filteredLinks as unknown as LinkRow[]}
+        columns={columns}
+        idKey="id"
+        hasHover
+        dividers="rows"
+        emptyState={
+          <EmptyState
+            isCompact
+            title="No links found"
+            description={
+              searchTerm
+                ? `No links match "${searchTerm}".`
+                : "Add your first short link to start tracking clicks."
+            }
+            actions={
+              searchTerm ? (
+                <Button
+                  label="Clear filter"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSearchTerm("")}
+                />
+              ) : undefined
+            }
+          />
+        }
+      />
 
-     return (
-          <div className="my-6 mx-4">
-               <Input
-                    type="text"
-                    placeholder="Type to search..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    label="Search"
-               />
+      <Dialog
+        isOpen={Boolean(analyticsLink)}
+        onOpenChange={(open) => {
+          if (!open) setAnalyticsLink(null);
+        }}
+        width={680}
+        padding={5}
+      >
+        {analyticsLink && (
+          <VStack gap={4}>
+            <DialogHeader
+              title={`Analytics: ${analyticsLink.nameUrl || `/${analyticsLink.shortUrl}`}`}
+            />
+            <LinkAnalytics link={analyticsLink} />
+            <HStack hAlign="end">
+              <Button
+                label="Close"
+                variant="primary"
+                size="sm"
+                onClick={() => setAnalyticsLink(null)}
+              />
+            </HStack>
+          </VStack>
+        )}
+      </Dialog>
 
-               {isLoading ? (
-                    <Table
-                         columns={columns}
-                         data={[]}
-                         isLoading={true}
-                         expandedRowId={null}
-                         renderExpandedRow={renderExpandedRow}
-                         renderCell={renderCell}
-                    />
-               ) : links.length === 0 ? (
-                    <div className="text-center py-8 text-gray-300">No links found. Add your first link!</div>
-               ) : (
-                    <Table<LinkTableRow>
-                         columns={columns}
-                         data={filteredData.map(link => ({
-                              id: link.id,
-                              name: link.nameUrl || '',
-                              originalUrl: link.originalUrl,
-                              shortUrl: link.shortUrl || '',
-                              clicks: link.clicks || 0,
-                              showToPortal: link.showToPortal || false,
-                              showConfirmationPage: link.showConfirmationPage || false
-                         }))}
-                         isLoading={false}
-                         expandedRowId={expandedLinkId}
-                         renderExpandedRow={renderExpandedRow}
-                         renderCell={renderCell}
-                    />
-               )}
-          </div>
-     );
+      <AlertDialog
+        isOpen={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete link?"
+        description={
+          deleteTarget
+            ? `Delete short link "/${deleteTarget.shortUrl || deleteTarget.nameUrl}"?`
+            : ""
+        }
+        actionLabel="Delete"
+        isActionLoading={isDeleting}
+        onAction={handleConfirmDelete}
+      />
+    </VStack>
+  );
 }

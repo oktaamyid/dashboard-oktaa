@@ -1,152 +1,209 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Table from "@/components/ui/table";
-import { getExperiences, createExperience, updateExperience, deleteExperience } from "@/lib/service";
-import { Experience } from "@/app/types";
-import { formatArrayCell } from "@/lib/utils/formatArray";
-import Button from "@/components/ui/button";
+import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Section } from "@astryxdesign/core/Section";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Table, pixel, proportional, type TableColumn } from "@astryxdesign/core/Table";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import {
+  getExperiences,
+  createExperience,
+  updateExperience,
+  deleteExperience,
+} from "@/lib/service";
+import type { Experience } from "@/app/types";
 import ExperienceForm from "@/components/features/experiences/experienceForm";
 import { useToast } from "@/components/ui/toast";
-import Skeleton from "react-loading-skeleton";
+
+type ExperienceRow = Record<string, unknown>;
 
 export default function Experiences() {
-     const { showSuccess, showError } = useToast();
-     const [data, setData] = useState<Experience[]>([]);
-     const [loading, setLoading] = useState(true);
-     const [editingExperience, setEditingExperience] = useState<Experience | null>(null);
-     const [showForm, setShowForm] = useState(false);
+  const { showSuccess, showError } = useToast();
+  const [data, setData] = useState<Experience[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editingExperience, setEditingExperience] = useState<Experience | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Experience | null>(null);
 
-     useEffect(() => {
-          async function fetchData() {
-               try {
-                    setLoading(true);
-                    const experiences = await getExperiences();
-                    setData(experiences);
-               } catch (error) {
-                    console.error("Error fetching data: ", error);
-               } finally {
-                    setLoading(false);
-               }
-          }
+  const fetchData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const experiences = await getExperiences();
+      setData(experiences);
+    } catch (err) {
+      console.error("Error fetching experiences:", err);
+      setError("Failed to load experiences.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-          fetchData();
-     }, []);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-     const handleSubmit = async (formData: Omit<Experience, 'id'>) => {
-          try {
-               if (editingExperience) {
-                    await updateExperience(editingExperience.id, formData);
-                    setData(data.map((item) => (item.id === editingExperience.id ? { ...item, ...formData } : item)));
-                    setEditingExperience(null);
-                    setShowForm(false);
-               } else {
-                    const newId = await createExperience(formData);
-                    setData([...data, { id: newId, ...formData }]);
-                    setShowForm(false);
-               }
-          } catch (error) {
-               throw error;
-          }
-     };
+  const handleSubmit = async (formData: Omit<Experience, "id">) => {
+    if (editingExperience) {
+      await updateExperience(editingExperience.id, formData);
+      setData(
+        data.map((item) =>
+          item.id === editingExperience.id ? { ...item, ...formData } : item
+        )
+      );
+      setEditingExperience(null);
+      setShowForm(false);
+    } else {
+      const newId = await createExperience(formData);
+      setData([...data, { id: newId, ...formData }]);
+      setShowForm(false);
+    }
+  };
 
-     const handleEdit = (experience: Experience) => {
-          setEditingExperience(experience);
-          setShowForm(true);
-     };
+  const handleEdit = (experience: Experience) => {
+    setEditingExperience(experience);
+    setShowForm(true);
+  };
 
-     const handleDelete = async (id: string) => {
-          try {
-               await deleteExperience(id);
-               setData(data.filter((item) => item.id !== id));
-               showSuccess("Experience deleted successfully");
-          } catch (error) {
-               showError("Failed to delete experience");
-               console.error("Error deleting experience: ", error);
-          }
-     };
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteExperience(id);
+      setData(data.filter((item) => item.id !== id));
+      showSuccess("Experience deleted");
+    } catch (err) {
+      showError("Failed to delete experience");
+      console.error("Error deleting experience:", err);
+    } finally {
+      setDeleteTarget(null);
+    }
+  };
 
-     const handleCancel = () => {
-          setEditingExperience(null);
-          setShowForm(false);
-     };
+  const handleCancel = () => {
+    setEditingExperience(null);
+    setShowForm(false);
+  };
 
-     if (loading) {
-          return (
-               <div className="space-y-6">
-                    <div className="space-y-1">
-                         <h1 className="text-3xl font-black text-white uppercase tracking-tighter">Experiences</h1>
-                         <p className="text-zinc-500 text-xs uppercase tracking-widest">Loading data...</p>
-                    </div>
-                    <Skeleton height={40} className="mb-4" />
-                    <Skeleton count={5} height={60} className="mb-2" />
-               </div>
-          );
-     }
+  const columns: TableColumn<ExperienceRow>[] = [
+    { key: "company", header: "Company", width: proportional(1, { minWidth: 160 }) },
+    { key: "role", header: "Role", width: proportional(1, { minWidth: 180 }) },
+    { key: "year", header: "Period", width: pixel(130) },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "end",
+      width: pixel(170),
+      renderCell: (row) => {
+        const exp = row as unknown as Experience;
+        return (
+          <HStack gap={2} hAlign="end" wrap="nowrap">
+            <Button
+              label="Edit"
+              variant="secondary"
+              size="sm"
+              onClick={() => handleEdit(exp)}
+            />
+            <Button
+              label="Delete"
+              variant="destructive"
+              size="sm"
+              onClick={() => setDeleteTarget(exp)}
+            />
+          </HStack>
+        );
+      },
+    },
+  ];
 
-     return (
-          <div className="space-y-6">
-               <div className="flex justify-between items-end border-b border-white/10 pb-6">
-                    <div className="space-y-1">
-                         <h1 className="text-3xl font-black text-white uppercase tracking-tighter">Experiences</h1>
-                         <p className="text-zinc-500 text-xs uppercase tracking-widest">Professional History</p>
-                    </div>
-                    {!showForm && (
-                         <Button
-                              onClick={() => setShowForm(true)}
-                              variant="primary"
-                              size="sm"
-                         >
-                              New Experience
-                         </Button>
-                    )}
-               </div>
+  return (
+    <VStack gap={6}>
+      <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
+        <VStack gap={1}>
+          <Heading level={1}>Experiences</Heading>
+          <Text size="sm" color="secondary">
+            Work and Organization History
+          </Text>
+        </VStack>
+        {!showForm && (
+          <Button
+            label="New Experience"
+            variant="primary"
+            size="sm"
+            onClick={() => setShowForm(true)}
+          />
+        )}
+      </HStack>
 
-               {showForm && (
-                    <div className="bg-black border border-white/10 p-6 animate-in fade-in slide-in-from-top-4">
-                         <ExperienceForm
-                              initialData={editingExperience || undefined}
-                              onSubmit={handleSubmit}
-                              onCancel={handleCancel}
-                         />
-                    </div>
-               )}
+      {showForm && (
+        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+          <ExperienceForm
+            initialData={editingExperience || undefined}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+          />
+        </Section>
+      )}
 
-               <div className="border border-white/10 rounded-none overflow-hidden">
-                    <Table
-                         data={data}
-                         columns={["company", "role", "year", "actions"]}
-                         isLoading={loading}
-                         renderCell={(column, row) => {
-                              if (column === "actions") {
-                                   return (
-                                        <div className="flex space-x-2">
-                                             <Button
-                                                  variant="secondary"
-                                                  onClick={() => handleEdit(row)}
-                                                  className="px-2 py-1"
-                                             >
-                                                  Edit
-                                             </Button>
-                                             <Button
-                                                  variant="danger"
-                                                  onClick={() => {
-                                                       if (confirm("Delete this experience?")) {
-                                                            handleDelete(row.id);
-                                                       }
-                                                  }}
-                                                  className="px-2 py-1"
-                                             >
-                                                  Delete
-                                             </Button>
-                                        </div>
-                                   );
-                              }
-                              if (column == "techStack") return formatArrayCell(row[column]);
-                              return row[column as keyof Experience] as React.ReactNode;
-                         }}
-                    />
-               </div>
-          </div>
-     );
+      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+        {loading ? (
+          <VStack gap={2}>
+            <Skeleton width="100%" height={40} />
+            <Skeleton width="100%" height={52} />
+            <Skeleton width="100%" height={52} />
+          </VStack>
+        ) : error ? (
+          <EmptyState
+            title="Unable to load experiences"
+            description={error}
+            actions={<Button label="Retry" variant="primary" onClick={fetchData} />}
+          />
+        ) : (
+          <Table
+            data={data as unknown as ExperienceRow[]}
+            columns={columns}
+            idKey="id"
+            hasHover
+            dividers="rows"
+            emptyState={
+              <EmptyState
+                isCompact
+                title="No experiences yet"
+                description="Add a work or organization entry to display on your portfolio."
+                actions={
+                  <Button
+                    label="New Experience"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setShowForm(true)}
+                  />
+                }
+              />
+            }
+          />
+        )}
+      </Section>
+
+      <AlertDialog
+        isOpen={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete experience?"
+        description={
+          deleteTarget
+            ? `Remove ${deleteTarget.role} at ${deleteTarget.company}?`
+            : ""
+        }
+        actionLabel="Delete"
+        onAction={() => {
+          if (deleteTarget) handleDelete(deleteTarget.id);
+        }}
+      />
+    </VStack>
+  );
 }

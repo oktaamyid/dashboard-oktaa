@@ -1,23 +1,24 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "../themes/oktaa.css";
 
 @plugin "daisyui" {
   themes: black --default;
 }
 
 :root {
-  /* Sharp Editorial Aesthetic - Remove Rounded Corners */
+  /* Sharp Editorial Aesthetic - Remove Rounded Corners for legacy DaisyUI pages */
   --rounded-box: 0rem;
   --rounded-btn: 0rem;
   --rounded-badge: 0rem;
   --animation-btn: 0s;
   --animation-input: 0s;
-
-  /* Map standard Next.js vars to DaisyUI colors for safety */
-  --background: var(--color-base-100);
-  --foreground: var(--color-base-content);
 }
 
+html,
 body {
-  color: var(--foreground);
-  background: var(--background);
+  height: 100%;
 }
