@@ -86,8 +86,22 @@ export const profileSchema = z.object({
   tiktok: z.string().optional(),
 });
 
+export const pathRouteSchema = z.object({
+  slug: z
+    .string()
+    .min(1, "Slug is required")
+    .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens only"),
+  targetUrl: z.string().url("Must be a valid target URL"),
+  framework: z.enum(["nextjs", "vite", "static"]).default("nextjs"),
+  stripPrefix: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+  seoIndexable: z.boolean().default(true),
+  description: z.string().optional(),
+});
+
 export type ProjectFormData = z.infer<typeof projectSchema>;
 export type ExperienceFormData = z.infer<typeof experienceSchema>;
 export type LinkFormData = z.infer<typeof linkSchema>;
 export type ApiEndpointFormData = z.infer<typeof apiEndpointSchema>;
 export type ProfileFormData = z.infer<typeof profileSchema>;
+export type PathRouteFormData = z.infer<typeof pathRouteSchema>;

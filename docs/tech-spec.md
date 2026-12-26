@@ -33,6 +33,7 @@
 | `/api/shorten` | `POST` | Membuat short URL baru di koleksi Firestore `links` |
 | `/api/links/[shortUrl]` | `GET` | Mengambil detail short URL & mencatat statistik klik (device, browser, referer) |
 | `/api/subdomains` | `GET`, `POST`, `DELETE` | Manajemen DNS records (`A` / `CNAME`) melalui Cloudflare API |
+| `/api/path-routes` | `GET` | Feed JSON route aktif `web.oktaa.my.id/<slug>` untuk Cloudflare Worker |
 | `/api/endpoints` | `GET`, `POST` | List & buat definisi dynamic API endpoint (`api_endpoints`) |
 | `/api/[slug]` | `OPTIONS`, `GET`, `POST`, `PUT`, `DELETE` | Handler dinamis dengan CORS untuk endpoint yang dibuat di API Builder |
 

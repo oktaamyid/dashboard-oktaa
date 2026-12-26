@@ -109,6 +109,7 @@ erDiagram
 | `experience` | `src/lib/service/experiences/experience.ts` | Full CRUD | Pengalaman kerja & organisasi (bilingual `description` & `description_id`) |
 | `links` | `src/lib/service/links/link.ts` | Full CRUD + Query by `shortUrl` + Category merge | Mendukung single/multiple URL, analitik klik, dan grouping berdasarkan field `category` |
 | `api_endpoints` | `src/lib/service/apiEndpoints/apiEndpoint.ts` | Full CRUD + Query by `slug` | Skema endpoint dinamis yang langsung aktif di `/api/[slug]` |
+| `path_routes` | `src/lib/service/pathRoutes/pathRoute.ts` | Full CRUD + Query active | Mapping path routing `web.oktaa.my.id/<slug>` untuk Cloudflare Worker |
 
 ---
 

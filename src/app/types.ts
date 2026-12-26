@@ -111,6 +111,19 @@ export interface Subdomain {
      content: string;
 }
 
+export interface PathRoute {
+     id: string;
+     slug: string;
+     targetUrl: string;
+     framework?: "nextjs" | "vite" | "static";
+     stripPrefix: boolean;
+     isActive: boolean;
+     seoIndexable: boolean;
+     description?: string;
+     createdAt?: string;
+     updatedAt?: string;
+}
+
 export interface DnsRecord {
      id: string;
      name: string;
