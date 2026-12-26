@@ -45,6 +45,14 @@ const nextConfig: NextConfig = {
      experimental: {
           proxyPrefetch: "strict",
      },
+     async rewrites() {
+          return [
+               {
+                    source: "/__/auth/:path*",
+                    destination: "https://portfolio-b06a1.firebaseapp.com/__/auth/:path*",
+               },
+          ];
+     },
 };
 
 export default nextConfig;
