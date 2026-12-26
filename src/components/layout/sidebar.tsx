@@ -29,7 +29,6 @@ import {
   SideNavItem,
   SideNavSection,
 } from "@astryxdesign/core/SideNav";
-import { NavIcon } from "@astryxdesign/core/NavIcon";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Icon, type IconType } from "@astryxdesign/core/Icon";
 import { ASSETS } from "@/lib/assets";
@@ -85,15 +84,11 @@ export default function Sidebar() {
           headingHref="/"
           as={Link}
           icon={
-            <NavIcon
-              icon={
-                <Image
-                  src={ASSETS.LOGO_LIGHT}
-                  alt="Oktaa Logo"
-                  width={20}
-                  height={20}
-                />
-              }
+            <Image
+              src={ASSETS.LOGO_LIGHT}
+              alt="Oktaa Logo"
+              width={28}
+              height={28}
             />
           }
         />
