@@ -22,8 +22,15 @@ export default function Header() {
   };
 
   return (
-    <LayoutHeader hasDivider padding={4} label="Dashboard navigation bar">
-      <HStack hAlign="between" vAlign="center" width="100%" gap={4}>
+    <LayoutHeader hasDivider padding={0} label="Dashboard navigation bar">
+      <HStack
+        hAlign="between"
+        vAlign="center"
+        width="100%"
+        gap={4}
+        paddingInline={6}
+        paddingBlock={3}
+      >
         <Breadcrumbs />
 
         <DropdownMenu

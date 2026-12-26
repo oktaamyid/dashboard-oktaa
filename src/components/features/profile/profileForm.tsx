@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { VStack, HStack } from "@astryxdesign/core/Stack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
-import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Button } from "@astryxdesign/core/Button";
@@ -108,136 +107,125 @@ export default function ProfileForm({
 
   return (
     <form onSubmit={handleSubmit(onFormSubmit)}>
-      <VStack gap={6}>
-        <VStack gap={1}>
-          <Heading level={3}>Edit Configuration</Heading>
-          <Text size="sm" color="secondary">
-            Update your personal profile information
-          </Text>
-        </VStack>
+      <VStack gap={6} maxWidth={820}>
+        <ImageUploader
+          previewImage={avatarUrl || null}
+          onFileChange={handleImageUpload}
+          onRemoveImage={handleImageRemove}
+        />
 
-        <Grid columns={{ minWidth: 280 }} gap={6}>
-          <ImageUploader
-            previewImage={avatarUrl || null}
-            onFileChange={handleImageUpload}
-            onRemoveImage={handleImageRemove}
+        <Divider />
+
+        <Grid columns={{ minWidth: 300 }} gap={4}>
+          <Controller
+            control={control}
+            name="fullName"
+            render={({ field }) => (
+              <TextInput
+                label="Full Name"
+                placeholder="Enter full name"
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                isRequired
+                width="100%"
+                status={
+                  errors.fullName
+                    ? { type: "error", message: errors.fullName.message }
+                    : undefined
+                }
+              />
+            )}
           />
 
-          <VStack gap={4}>
-            <Grid columns={{ minWidth: 220 }} gap={4}>
-              <Controller
-                control={control}
-                name="fullName"
-                render={({ field }) => (
-                  <TextInput
-                    label="Full Name"
-                    placeholder="Enter full name"
-                    value={field.value}
-                    onChange={(val) => field.onChange(val)}
-                    isRequired
-                    width="100%"
-                    status={
-                      errors.fullName
-                        ? { type: "error", message: errors.fullName.message }
-                        : undefined
-                    }
-                  />
-                )}
+          <Controller
+            control={control}
+            name="username"
+            render={({ field }) => (
+              <TextInput
+                label="Username"
+                placeholder="Enter username"
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                isRequired
+                width="100%"
+                status={
+                  errors.username
+                    ? { type: "error", message: errors.username.message }
+                    : undefined
+                }
               />
+            )}
+          />
 
-              <Controller
-                control={control}
-                name="username"
-                render={({ field }) => (
-                  <TextInput
-                    label="Username"
-                    placeholder="Enter username"
-                    value={field.value}
-                    onChange={(val) => field.onChange(val)}
-                    isRequired
-                    width="100%"
-                    status={
-                      errors.username
-                        ? { type: "error", message: errors.username.message }
-                        : undefined
-                    }
-                  />
-                )}
+          <Controller
+            control={control}
+            name="email"
+            render={({ field }) => (
+              <TextInput
+                label="Email Address"
+                type="email"
+                placeholder="name@example.com"
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                isRequired
+                width="100%"
+                status={
+                  errors.email
+                    ? { type: "error", message: errors.email.message }
+                    : undefined
+                }
               />
-            </Grid>
+            )}
+          />
 
-            <Grid columns={{ minWidth: 220 }} gap={4}>
-              <Controller
-                control={control}
-                name="email"
-                render={({ field }) => (
-                  <TextInput
-                    label="Email Address"
-                    type="email"
-                    placeholder="name@example.com"
-                    value={field.value}
-                    onChange={(val) => field.onChange(val)}
-                    isRequired
-                    width="100%"
-                    status={
-                      errors.email
-                        ? { type: "error", message: errors.email.message }
-                        : undefined
-                    }
-                  />
-                )}
+          <Controller
+            control={control}
+            name="website"
+            render={({ field }) => (
+              <TextInput
+                label="Website"
+                type="url"
+                placeholder="https://yourwebsite.com"
+                value={field.value || ""}
+                onChange={(val) => field.onChange(val)}
+                isOptional
+                width="100%"
+                status={
+                  errors.website
+                    ? { type: "error", message: errors.website.message }
+                    : undefined
+                }
               />
-
-              <Controller
-                control={control}
-                name="website"
-                render={({ field }) => (
-                  <TextInput
-                    label="Website"
-                    type="url"
-                    placeholder="https://yourwebsite.com"
-                    value={field.value || ""}
-                    onChange={(val) => field.onChange(val)}
-                    isOptional
-                    width="100%"
-                    status={
-                      errors.website
-                        ? { type: "error", message: errors.website.message }
-                        : undefined
-                    }
-                  />
-                )}
-              />
-            </Grid>
-
-            <Controller
-              control={control}
-              name="bio"
-              render={({ field }) => (
-                <TextArea
-                  label="Bio"
-                  placeholder="Tell us about yourself..."
-                  value={field.value || ""}
-                  onChange={(val) => field.onChange(val)}
-                  isOptional
-                  rows={4}
-                  width="100%"
-                  status={
-                    errors.bio
-                      ? { type: "error", message: errors.bio.message }
-                      : undefined
-                  }
-                />
-              )}
-            />
-          </VStack>
+            )}
+          />
         </Grid>
+
+        <Controller
+          control={control}
+          name="bio"
+          render={({ field }) => (
+            <TextArea
+              label="Bio"
+              placeholder="Tell us about yourself..."
+              value={field.value || ""}
+              onChange={(val) => field.onChange(val)}
+              isOptional
+              rows={4}
+              width="100%"
+              status={
+                errors.bio
+                  ? { type: "error", message: errors.bio.message }
+                  : undefined
+              }
+            />
+          )}
+        />
 
         <Divider />
 
         <VStack gap={4}>
           <Heading level={4}>Social Media</Heading>
-          <Grid columns={{ minWidth: 220 }} gap={4}>
+          <Grid columns={{ minWidth: 300 }} gap={4}>
             <Controller
               control={control}
               name="instagram"

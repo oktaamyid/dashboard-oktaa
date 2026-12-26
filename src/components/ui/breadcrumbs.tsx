@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Breadcrumbs as AstryxBreadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
+import {
+  Breadcrumbs as AstryxBreadcrumbs,
+  BreadcrumbItem,
+} from "@astryxdesign/core/Breadcrumbs";
 
 const PATH_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
@@ -13,7 +16,7 @@ const PATH_LABELS: Record<string, string> = {
   subdomains: "Subdomains",
   "api-builder": "API Builder",
   settings: "Settings",
-  profile: "Profile",
+  profile: "Portal Configuration",
 };
 
 export default function Breadcrumbs() {
@@ -24,24 +27,20 @@ export default function Breadcrumbs() {
     .split("/")
     .filter((segment) => segment !== "");
 
-  const breadcrumbItems = pathSegments.map((segment, index) => {
-    const label =
-      PATH_LABELS[segment.toLowerCase()] ||
-      segment.charAt(0).toUpperCase() + segment.slice(1);
-
-    const href = "/" + pathSegments.slice(0, index + 1).join("/");
-    const isLast = index === pathSegments.length - 1;
-
-    return { label, href, isLast };
-  });
-
-  if (breadcrumbItems.length === 0) {
-    breadcrumbItems.push({
-      label: "Dashboard",
-      href: "/",
-      isLast: true,
-    });
-  }
+  const breadcrumbItems =
+    pathSegments.length === 0
+      ? [{ label: "Dashboard", href: "/", isLast: true }]
+      : [
+          { label: "Dashboard", href: "/", isLast: false },
+          ...pathSegments.map((segment, index) => {
+            const label =
+              PATH_LABELS[segment.toLowerCase()] ||
+              segment.charAt(0).toUpperCase() + segment.slice(1);
+            const href = "/" + pathSegments.slice(0, index + 1).join("/");
+            const isLast = index === pathSegments.length - 1;
+            return { label, href, isLast };
+          }),
+        ];
 
   return (
     <AstryxBreadcrumbs variant="supporting">
