@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { VStack, HStack } from "@astryxdesign/core/Stack";
 import { Grid } from "@astryxdesign/core/Grid";
-import { Section } from "@astryxdesign/core/Section";
+import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -180,7 +180,7 @@ export default function SubdomainsPage() {
       </HStack>
 
       {showForm && (
-        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+        <Card padding={6}>
           <form onSubmit={handleCreate}>
             <VStack gap={5}>
               <VStack gap={1}>
@@ -251,10 +251,10 @@ export default function SubdomainsPage() {
               </HStack>
             </VStack>
           </form>
-        </Section>
+        </Card>
       )}
 
-      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={4}>
         <VStack gap={4}>
           <TextInput
             label="Search"
@@ -312,7 +312,7 @@ export default function SubdomainsPage() {
             />
           )}
         </VStack>
-      </Section>
+      </Card>
 
       <AlertDialog
         isOpen={Boolean(deleteTarget)}

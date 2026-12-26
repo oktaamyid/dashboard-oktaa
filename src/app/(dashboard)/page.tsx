@@ -10,7 +10,6 @@ import {
 import { VStack, HStack } from "@astryxdesign/core/Stack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
-import { Section } from "@astryxdesign/core/Section";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Icon, type IconType } from "@astryxdesign/core/Icon";
@@ -269,7 +268,7 @@ export default function Overview() {
         />
       </Grid>
 
-      <Section padding={5} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={5}>
         <VStack gap={5}>
           <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
             <Selector
@@ -344,7 +343,7 @@ export default function Overview() {
             />
           )}
         </VStack>
-      </Section>
+      </Card>
     </VStack>
   );
 }

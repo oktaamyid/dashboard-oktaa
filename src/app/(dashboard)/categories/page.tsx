@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { collection, getDocs, updateDoc } from "firebase/firestore";
 import { VStack, HStack } from "@astryxdesign/core/Stack";
-import { Section } from "@astryxdesign/core/Section";
+import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -157,16 +157,16 @@ export default function CategoriesPage() {
       </HStack>
 
       {isFormVisible && (
-        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+        <Card padding={6}>
           <CategoryMergeForm
             categories={categories}
             onMerge={handleMergeCategories}
             onCancel={() => setFormVisible(false)}
           />
-        </Section>
+        </Card>
       )}
 
-      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={4}>
         <CategoryTable
           categories={categories}
           sortSettings={sortSettings}
@@ -174,7 +174,7 @@ export default function CategoriesPage() {
           setSortSettings={setSortSettings}
           isLoading={loading}
         />
-      </Section>
+      </Card>
     </VStack>
   );
 }

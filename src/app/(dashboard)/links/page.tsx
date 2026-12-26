@@ -16,7 +16,6 @@ import {
 import { VStack, HStack } from "@astryxdesign/core/Stack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
-import { Section } from "@astryxdesign/core/Section";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -214,7 +213,7 @@ export default function LinksPage() {
       </HStack>
 
       {isFormVisible && (
-        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+        <Card padding={6}>
           <VStack gap={4}>
             <Heading level={3}>
               {editingLink ? "Edit Link" : "Create Link"}
@@ -225,10 +224,10 @@ export default function LinksPage() {
               onCancel={handleCancel}
             />
           </VStack>
-        </Section>
+        </Card>
       )}
 
-      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={4}>
         <div className="w-full overflow-x-auto">
           <LinkTable
             links={links}
@@ -237,7 +236,7 @@ export default function LinksPage() {
             isLoading={loading}
           />
         </div>
-      </Section>
+      </Card>
 
       {analyticsView && analyticsData && (
         <VStack gap={5}>

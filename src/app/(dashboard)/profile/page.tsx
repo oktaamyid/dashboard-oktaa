@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { VStack } from "@astryxdesign/core/Stack";
-import { Section } from "@astryxdesign/core/Section";
+import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
@@ -49,7 +49,7 @@ export default function EditProfilePage() {
         </Text>
       </VStack>
 
-      <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={6}>
         {loading ? (
           <VStack gap={3}>
             <Skeleton width="40%" height={24} />
@@ -70,7 +70,7 @@ export default function EditProfilePage() {
             onCancel={() => window.history.back()}
           />
         )}
-      </Section>
+      </Card>
     </VStack>
   );
 }

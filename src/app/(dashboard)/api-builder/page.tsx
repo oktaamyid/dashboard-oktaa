@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { VStack, HStack } from "@astryxdesign/core/Stack";
+import { Card } from "@astryxdesign/core/Card";
 import { Section } from "@astryxdesign/core/Section";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
@@ -104,16 +105,16 @@ export default function ApiBuilderPage() {
       </HStack>
 
       {showForm && (
-        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+        <Card padding={6}>
           <ApiBuilderForm
             initialData={editingEndpoint || undefined}
             onSubmit={handleFormSubmit}
             onCancel={handleFormCancel}
           />
-        </Section>
+        </Card>
       )}
 
-      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={4}>
         <ApiBuilderTable
           endpoints={endpoints}
           onEdit={handleEdit}
@@ -121,7 +122,7 @@ export default function ApiBuilderPage() {
           isLoading={loading}
           onViewDocs={(endpoint) => setDocsEndpoint(endpoint)}
         />
-      </Section>
+      </Card>
 
       <Dialog
         isOpen={Boolean(docsEndpoint)}

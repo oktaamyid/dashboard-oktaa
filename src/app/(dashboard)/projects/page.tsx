@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { VStack, HStack } from "@astryxdesign/core/Stack";
-import { Section } from "@astryxdesign/core/Section";
+import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -105,16 +105,16 @@ export default function ProjectsPage() {
       </HStack>
 
       {showForm && (
-        <Section padding={6} dividers={["top", "bottom", "start", "end"]}>
+        <Card padding={6}>
           <ProjectForm
             initialData={editingProject || undefined}
             onSubmit={handleSubmit}
             onCancel={handleCancel}
           />
-        </Section>
+        </Card>
       )}
 
-      <Section padding={4} dividers={["top", "bottom", "start", "end"]}>
+      <Card padding={4}>
         {loading ? (
           <VStack gap={2}>
             <Skeleton width="100%" height={40} />
@@ -137,7 +137,7 @@ export default function ProjectsPage() {
             />
           </div>
         )}
-      </Section>
+      </Card>
     </VStack>
   );
 }
