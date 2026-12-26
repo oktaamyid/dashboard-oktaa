@@ -8,6 +8,8 @@ import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signOut,
+  type User,
 } from "firebase/auth";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
@@ -24,6 +26,10 @@ import { Link as AstryxLink } from "@astryxdesign/core/Link";
 import { auth } from "@/lib/firebaseConfig";
 import { ASSETS } from "@/lib/assets";
 
+const ALLOWED_ADMIN_EMAIL = (
+  process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "tiantiantitik@gmail.com"
+).toLowerCase();
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,6 +38,19 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const router = useRouter();
+
+  const completeAuthorizedLogin = async (user: User): Promise<boolean> => {
+    if (user.email?.toLowerCase() !== ALLOWED_ADMIN_EMAIL) {
+      await signOut(auth);
+      setErrorMsg("Access denied. This account is not authorized.");
+      return false;
+    }
+
+    const token = await user.getIdToken();
+    setCookie("token", token, { maxAge: 60 * 60 * 24, path: "/" });
+    router.push("/");
+    return true;
+  };
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,9 +63,10 @@ export default function LoginPage() {
         email,
         password
       );
-      const token = await userCredential.user.getIdToken();
-      setCookie("token", token, { maxAge: 60 * 60 * 24, path: "/" });
-      router.push("/");
+      const ok = await completeAuthorizedLogin(userCredential.user);
+      if (!ok) {
+        setIsLoading(false);
+      }
     } catch (err) {
       console.error(err);
       setErrorMsg("Invalid email or password. Please try again.");
@@ -62,9 +82,10 @@ export default function LoginPage() {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       const userCredential = await signInWithPopup(auth, provider);
-      const token = await userCredential.user.getIdToken();
-      setCookie("token", token, { maxAge: 60 * 60 * 24, path: "/" });
-      router.push("/");
+      const ok = await completeAuthorizedLogin(userCredential.user);
+      if (!ok) {
+        setIsGoogleLoading(false);
+      }
     } catch (err: unknown) {
       const code =
         typeof err === "object" && err !== null && "code" in err
