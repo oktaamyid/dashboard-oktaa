@@ -30,13 +30,23 @@ export function buildCopyToPrompt(route: Pick<PathRoute, "slug" | "targetUrl" | 
     : `2. **SEO (Non-Indexable)**:
    - Add \`robots: { index: false, follow: false }\` (or \`X-Robots-Tag: noindex\`) since this route is marked non-indexable.`;
 
+  const redirectBlock =
+    framework === "nextjs"
+      ? `3. **Direct-Origin Redirect (Anti-Loop)**:
+   - In \`middleware.ts\` (or \`proxy.ts\`), redirect direct visits on \`${route.targetUrl}\` to \`${publicUrl}\`:
+     only redirect when \`x-oktaa-proxy !== "1"\`, \`x-forwarded-host !== "web.oktaa.my.id"\`, and hostname is not \`localhost\` / \`127.0.0.1\` (skip \`/_next\`, static files). Never check \`Host\` alone without \`x-oktaa-proxy\` / \`x-forwarded-host\`, or proxied requests from the Worker will loop.`
+      : `3. **Direct-Origin Redirect (Anti-Loop)**:
+   - In your app entrypoint / \`index.html\`, if \`window.location.hostname !== "web.oktaa.my.id"\` and not \`localhost\` / \`127.0.0.1\`, redirect via \`window.location.replace("${publicUrl}" + remainingPath + window.location.search)\`.`;
+
   return `Configure/migrate this ${framework.toUpperCase()} project to be served under \`${publicUrl}\` via the centralized reverse proxy (origin: \`${route.targetUrl}\`, \`stripPrefix: ${route.stripPrefix}\`).
 
 ${frameworkConfig}
 
 ${seoBlock}
 
-3. **Origin & Storage Isolation**:
+${redirectBlock}
+
+4. **Origin & Storage Isolation**:
    - Because all projects under \`${BASE_HUB_URL}/*\` share the same browser origin, namespace \`localStorage\` keys with \`${route.slug}:\` and scope any auth cookies to \`Path=/${route.slug}\`.
    - Verify production build passes and all assets/links work at \`${publicUrl}\`.`;
 }
@@ -93,6 +103,7 @@ export default {
     headers.set("Host", origin.host);
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", "https");
+    headers.set("X-Oktaa-Proxy", "1");
 
     return fetch(proxiedUrl.toString(), {
       method: request.method,

@@ -45,7 +45,11 @@ Configure/migrate this project to be served under `https://web.oktaa.my.id/<slug
    - Set OpenGraph `og:url` and `og:image` using the full `https://web.oktaa.my.id/<slug>` URL.
    - Add `X-Robots-Tag: noindex` when accessed directly on `*.vercel.app` so search engines only index `https://web.oktaa.my.id/<slug>`.
 
-3. Origin & Storage Isolation:
+3. Direct-Origin Redirect (Anti-Loop):
+   - Next.js (`middleware.ts` / `proxy.ts`): redirect direct visits to `https://web.oktaa.my.id/<slug>` ONLY when `x-oktaa-proxy !== "1"`, `x-forwarded-host !== "web.oktaa.my.id"`, and not `localhost`.
+   - Vite / Static: redirect in entrypoint when `window.location.hostname !== "web.oktaa.my.id"` (and not `localhost`).
+
+4. Origin & Storage Isolation:
    - Namespace `localStorage` keys with `<slug>:` and scope any auth cookies to `Path=/<slug>` because all apps under `web.oktaa.my.id/*` share the same origin.
    - Verify production build passes and all routes/assets load under `/<slug>`.
 ```
