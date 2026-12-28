@@ -46,7 +46,7 @@ Configure/migrate this project to be served under `https://web.oktaa.my.id/<slug
    - Add `X-Robots-Tag: noindex` when accessed directly on `*.vercel.app` so search engines only index `https://web.oktaa.my.id/<slug>`.
 
 3. Direct-Origin Redirect (Anti-Loop):
-   - Next.js (`middleware.ts` / `proxy.ts`): redirect direct visits to `https://web.oktaa.my.id/<slug>` ONLY when `x-oktaa-proxy !== "1"`, `x-forwarded-host !== "web.oktaa.my.id"`, and not `localhost`.
+   - Next.js (`next.config.ts` `redirects()` with `basePath: false`): because `basePath` makes `/` 404 before `middleware.ts` runs, add `basePath: false` redirects gated on `has: [{ type: "host", value: "<target-host>" }]` and `missing: [{ type: "header", key: "x-oktaa-proxy", value: "1" }]`.
    - Vite / Static: redirect in entrypoint when `window.location.hostname !== "web.oktaa.my.id"` (and not `localhost`).
 
 4. Origin & Storage Isolation:

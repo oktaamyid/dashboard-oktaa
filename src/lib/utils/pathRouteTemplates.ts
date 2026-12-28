@@ -30,11 +30,20 @@ export function buildCopyToPrompt(route: Pick<PathRoute, "slug" | "targetUrl" | 
     : `2. **SEO (Non-Indexable)**:
    - Add \`robots: { index: false, follow: false }\` (or \`X-Robots-Tag: noindex\`) since this route is marked non-indexable.`;
 
+  let targetHost = "";
+  try {
+    targetHost = new URL(route.targetUrl).host;
+  } catch {
+    targetHost = route.targetUrl;
+  }
+
   const redirectBlock =
     framework === "nextjs"
       ? `3. **Direct-Origin Redirect (Anti-Loop)**:
-   - In \`middleware.ts\` (or \`proxy.ts\`), redirect direct visits on \`${route.targetUrl}\` to \`${publicUrl}\`:
-     only redirect when \`x-oktaa-proxy !== "1"\`, \`x-forwarded-host !== "web.oktaa.my.id"\`, and hostname is not \`localhost\` / \`127.0.0.1\` (skip \`/_next\`, static files). Never check \`Host\` alone without \`x-oktaa-proxy\` / \`x-forwarded-host\`, or proxied requests from the Worker will loop.`
+   - Because \`basePath: "/${route.slug}"\` causes \`/\` on \`${targetHost}\` to 404 before \`middleware.ts\` runs, configure \`async redirects()\` in \`next.config.ts\` with \`basePath: false\`:
+     - Rule 1 (when user visits \`/${route.slug}/:path*\` directly on \`${targetHost}\`): \`source: "/${route.slug}/:path*"\`, \`basePath: false\`, \`has: [{ type: "host", value: "${targetHost}" }]\`, \`missing: [{ type: "header", key: "x-oktaa-proxy", value: "1" }]\` -> \`destination: "${publicUrl}/:path*"\`, \`permanent: false\`.
+     - Rule 2 (when user visits \`/\` or other paths outside \`basePath\` on \`${targetHost}\`): \`source: "/:path*"\`, \`basePath: false\`, \`has: [{ type: "host", value: "${targetHost}" }]\`, \`missing: [{ type: "header", key: "x-oktaa-proxy", value: "1" }]\` -> \`destination: "${publicUrl}"\`, \`permanent: false\`.
+   - Note: Do NOT rely on \`x-forwarded-host\` on Vercel (Vercel overwrites it); use \`x-oktaa-proxy: 1\`.`
       : `3. **Direct-Origin Redirect (Anti-Loop)**:
    - In your app entrypoint / \`index.html\`, if \`window.location.hostname !== "web.oktaa.my.id"\` and not \`localhost\` / \`127.0.0.1\`, redirect via \`window.location.replace("${publicUrl}" + remainingPath + window.location.search)\`.`;
 
